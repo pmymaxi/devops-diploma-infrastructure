@@ -1,0 +1,59 @@
+# Terraform working directories
+.terraform/
+**/.terraform/
+
+# Terraform state and backups
+*.tfstate
+*.tfstate.*
+terraform.tfstate.d/
+*.tfbackup
+
+# Terraform plans
+*.tfplan
+
+# Local variable files
+*.tfvars
+*.tfvars.json
+*.auto.tfvars
+*.auto.tfvars.json
+
+# Allow sanitized examples
+!*.tfvars.example
+!*.tfvars.json.example
+
+# Local backend configuration
+backend.hcl
+**/backend.hcl
+
+# Crash logs
+crash.log
+crash.*.log
+
+# Local environment configuration
+.env
+.env.*
+*.env
+!.env.example
+!.env.*.example
+
+# Local backups
+*.before-*
+*.bak
+*.backup
+*~
+
+# Private keys and certificates
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+
+# Editor files
+.idea/
+.vscode/
+.DS_Store
+/bootstrap/getip.sh
+/bootstrap/foundation/sshkube.sh
+/bootstrap/cluster/load-env.zsh
+/bootstrap/cluster/project.env.zsh

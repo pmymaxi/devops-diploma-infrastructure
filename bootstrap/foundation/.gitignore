@@ -1,0 +1,15 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+
+# Local variables and personal configuration
+*.auto.tfvars
+*.auto.tfvars.json
+personal.auto.tfvars
+
+# Backend configuration
+backend.hcl
