@@ -6,8 +6,8 @@ resource "yandex_vpc_subnet" "nat" {
   network_id     = yandex_vpc_network.diploma.id
   v4_cidr_blocks = [var.nat_subnet.cidr]
 
-  # Intentionally no route_table_id.
-  # NAT subnet must use the default Internet Gateway route.
+  # Маршрутная таблица намеренно не назначается.
+  # Подсеть NAT должна использовать маршрут по умолчанию через Internet Gateway.
 
   labels = merge(local.common_labels, {
     role = "nat-bastion"

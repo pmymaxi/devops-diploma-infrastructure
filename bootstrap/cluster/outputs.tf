@@ -1,5 +1,5 @@
 output "cluster_nodes" {
-  description = "Kubernetes node information"
+  description = "Сведения об узлах Kubernetes"
 
   value = {
     for node_name, instance in yandex_compute_instance.node :
@@ -16,7 +16,7 @@ output "cluster_nodes" {
 }
 
 output "cluster_access" {
-  description = "SSH connection settings for Ansible and Bastion"
+  description = "Параметры SSH-подключения для Ansible и Bastion"
 
   value = {
     ssh_user             = var.ssh_user
@@ -27,7 +27,7 @@ output "cluster_access" {
 }
 
 output "ssh_commands" {
-  description = "SSH commands for Kubernetes nodes through NAT Bastion"
+  description = "Команды SSH для подключения к узлам Kubernetes через NAT Bastion"
 
   value = {
     for node_name, instance in yandex_compute_instance.node :

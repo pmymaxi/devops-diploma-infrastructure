@@ -32,9 +32,9 @@ resource "yandex_storage_bucket" "terraform_state" {
   folder_id = var.folder_id
   bucket    = var.bucket_name
 
-  # Versioning can be enabled later after granting storage.admin to the
-  # identity that manages this bucket. The initial Bootstrap keeps permissions
-  # minimal and creates a private bucket first.
+  # Версионирование можно включить позже, после назначения роли storage.admin
+  # учётной записи, которая управляет этим бакетом. На начальном этапе Bootstrap сохраняет минимальные права
+  # и сначала создаёт закрытый бакет.
 
   lifecycle {
     prevent_destroy = true

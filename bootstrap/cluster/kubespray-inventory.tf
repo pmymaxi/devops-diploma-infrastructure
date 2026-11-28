@@ -19,7 +19,7 @@ locals {
 }
 
 output "kubespray_inventory" {
-  description = "Generated Kubespray Ansible inventory"
+  description = "Сформированный inventory Ansible для Kubespray"
 
   value = templatefile(
     "${path.module}/templates/kubespray-inventory.ini.tftpl",
@@ -34,6 +34,8 @@ output "kubespray_inventory" {
 
       bastion_public_ip = data.terraform_remote_state.foundation.outputs.nat_instance_public_ip
       bastion_ssh_user  = data.terraform_remote_state.foundation.outputs.nat_instance_ssh_user
+      nat_private_ip    = data.terraform_remote_state.foundation.outputs.nat_instance_private_ip
+      vpc_cidr          = data.terraform_remote_state.foundation.outputs.vpc_cidr
     }
   )
 }

@@ -1,0 +1,3 @@
+# Локальные параметры. Скопировать в personal.auto.tfvars и заполнить.
+admin_cidrs = ["<YOUR_PUBLIC_IP>/32"]
+ssh_public_key_path = "~/.ssh/id_ed25519_k8s_nodes.pub"

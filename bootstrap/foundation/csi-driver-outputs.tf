@@ -1,15 +1,15 @@
 output "k8s_csi_driver_service_account_id" {
-  description = "Service Account ID for Yandex Cloud CSI Driver"
+  description = "Идентификатор сервисного аккаунта драйвера Yandex Cloud CSI"
   value       = yandex_iam_service_account.k8s_csi_driver.id
 }
 
 output "k8s_csi_driver_lockbox_secret_id" {
-  description = "Lockbox secret ID containing CSI Driver private key"
+  description = "Идентификатор секрета Lockbox с закрытым ключом драйвера CSI"
   value       = yandex_lockbox_secret.k8s_csi_driver.id
 }
 
 output "k8s_csi_driver_key_metadata" {
-  description = "Non-sensitive metadata for CSI Driver authorized key"
+  description = "Несекретные метаданные авторизованного ключа драйвера CSI"
 
   value = {
     id                 = yandex_iam_service_account_key.k8s_csi_driver.id

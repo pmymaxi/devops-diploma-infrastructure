@@ -1,16 +1,16 @@
 output "k8s_ycr_puller_service_account_id" {
-  description = "Service Account ID used by Kubernetes to pull images"
+  description = "Идентификатор сервисного аккаунта, используемого Kubernetes для загрузки образов"
   value       = yandex_iam_service_account.k8s_ycr_puller.id
 }
 
 output "k8s_ycr_puller_lockbox_secret_id" {
-  description = "Lockbox secret containing the authorized key private part"
+  description = "Секрет Lockbox, содержащий закрытую часть авторизованного ключа"
   value       = yandex_lockbox_secret.k8s_ycr_puller.id
 }
 
-# Public metadata only. The private key is stored in Lockbox.
+# Здесь передаются только открытые метаданные. Закрытый ключ хранится в Lockbox.
 output "k8s_ycr_puller_key_metadata" {
-  description = "Non-sensitive metadata required to reconstruct the authorized key JSON"
+  description = "Несекретные метаданные, необходимые для восстановления JSON авторизованного ключа"
   value = {
     id                 = yandex_iam_service_account_key.k8s_ycr_puller.id
     service_account_id = yandex_iam_service_account_key.k8s_ycr_puller.service_account_id

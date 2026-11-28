@@ -1,8 +1,9 @@
 resource "yandex_compute_instance" "node" {
   for_each = var.nodes
 
-  name        = "${var.resource_prefix}-${each.key}"
-  hostname    = each.key
+  name     = "${var.resource_prefix}-${each.key}"
+  hostname = each.key
+
   platform_id = var.compute_platform_id
 
   zone = data.yandex_vpc_subnet.node[each.key].zone
@@ -47,5 +48,13 @@ resource "yandex_compute_instance" "node" {
 
   metadata = {
     ssh-keys = "${var.ssh_user}:${trimspace(file(pathexpand(var.ssh_public_key_path)))}"
+  }
+
+  # CSI manages dynamic secondary disk attachments.
+  lifecycle {
+    ignore_changes = [
+      secondary_disk,
+      labels["yandex.cloud/public-csi"]
+    ]
   }
 }

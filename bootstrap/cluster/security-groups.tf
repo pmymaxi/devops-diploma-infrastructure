@@ -50,7 +50,7 @@ resource "yandex_vpc_security_group" "traefik_nodeport" {
   ingress {
     description    = "Allow HTTP traffic to Traefik NodePort"
     protocol       = var.tcp_protocol
-    port           = 30080
+    port           = var.traefik_nodeport
     v4_cidr_blocks = [var.public_ipv4_cidr]
   }
 }

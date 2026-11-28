@@ -1,36 +1,36 @@
 variable "resource_prefix" {
-  description = "Prefix for cloud resource names"
+  description = "Префикс имён облачных ресурсов"
   type        = string
 }
 
 variable "yc_zone" {
-  description = "Default Yandex Cloud availability zone"
+  description = "Зона доступности Yandex Cloud по умолчанию"
   type        = string
 }
 
 variable "object_storage_endpoint" {
-  description = "Yandex Object Storage endpoint"
+  description = "Конечная точка Yandex Object Storage"
   type        = string
 }
 
 variable "object_storage_bucket" {
-  description = "Terraform state bucket"
+  description = "Имя бакета для хранения Terraform State"
   type        = string
 }
 
 variable "object_storage_region" {
-  description = "Object Storage region"
+  description = "Регион Object Storage"
   type        = string
 }
 
 variable "foundation_state_key" {
-  description = "Foundation Terraform state key"
+  description = "Ключ Terraform State конфигурации Foundation"
   type        = string
 }
 
 variable "admin_cidrs" {
   type        = list(string)
-  description = "Allowed administrator public IPv4 addresses"
+  description = "Публичные IPv4-адреса администраторов, которым разрешён доступ"
 
   validation {
     condition = (
@@ -40,52 +40,52 @@ variable "admin_cidrs" {
         can(cidrhost(cidr, 0)) && endswith(cidr, "/32")
       ])
     )
-    error_message = "Each administrator address must be a valid IPv4 /32 CIDR."
+    error_message = "Каждый адрес администратора должен быть указан как корректный IPv4 CIDR с маской /32."
   }
 }
 
 variable "public_ipv4_cidr" {
-  description = "CIDR allowed for public HTTP/HTTPS access and outbound traffic"
+  description = "Диапазон CIDR, разрешённый для публичного HTTP/HTTPS-доступа и исходящего трафика"
   type        = string
 
   validation {
     condition     = can(cidrnetmask(var.public_ipv4_cidr))
-    error_message = "public_ipv4_cidr must be a valid IPv4 CIDR."
+    error_message = "Переменная public_ipv4_cidr должна содержать корректный диапазон IPv4 в формате CIDR."
   }
 }
 
 variable "ssh_public_key_path" {
-  description = "Path to SSH public key"
+  description = "Путь к открытому SSH-ключу"
   type        = string
 
   validation {
     condition     = fileexists(pathexpand(var.ssh_public_key_path))
-    error_message = "SSH public key file does not exist."
+    error_message = "Файл открытого SSH-ключа не существует."
   }
 }
 
 variable "ssh_user" {
-  description = "Linux user for Ansible"
+  description = "Имя пользователя Linux для Ansible"
   type        = string
 }
 
 variable "ubuntu_image_id" {
-  description = "Pinned Ubuntu image ID"
+  description = "Фиксированный идентификатор образа Ubuntu"
   type        = string
 }
 
 variable "compute_platform_id" {
-  description = "Compute platform for Kubernetes nodes"
+  description = "Платформа вычислительных ресурсов для узлов Kubernetes"
   type        = string
 }
 
 variable "boot_disk_type" {
-  description = "Boot disk type"
+  description = "Тип загрузочного диска"
   type        = string
 }
 
 variable "nodes" {
-  description = "Kubernetes node configuration"
+  description = "Параметры конфигурации узлов Kubernetes"
 
   type = map(object({
     subnet_key        = string
@@ -111,17 +111,17 @@ variable "nodes" {
         if !node.is_control_plane
       ]) >= 2
     )
-    error_message = "Cluster requires one control plane and at least two worker nodes."
+    error_message = "Кластер должен содержать один узел Control Plane и не менее двух рабочих узлов."
   }
 }
 
 variable "tcp_protocol" {
-  description = "Security group TCP protocol identifier"
+  description = "Идентификатор TCP-протокола для группы безопасности"
   type        = string
 }
 
 variable "any_protocol" {
-  description = "Security group any-protocol identifier"
+  description = "Идентификатор протокола ANY для группы безопасности"
   type        = string
 }
 
@@ -139,4 +139,13 @@ variable "http_port" {
 
 variable "https_port" {
   type = number
+}
+variable "traefik_nodeport" {
+  description = "NodePort HTTP-сервиса Traefik"
+  type        = number
+
+  validation {
+    condition     = var.traefik_nodeport >= 1 && var.traefik_nodeport <= 65535
+    error_message = "Переменная traefik_nodeport должна находиться в диапазоне от 1 до 65535."
+  }
 }

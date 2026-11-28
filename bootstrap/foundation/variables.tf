@@ -1,30 +1,30 @@
 variable "cloud_id" {
   type        = string
-  description = "https://cloud.yandex.ru/docs/resource-manager/operations/cloud/get-id"
+  description = "Идентификатор облака в Yandex Cloud. Документация: https://cloud.yandex.ru/docs/resource-manager/operations/cloud/get-id"
 }
 
 variable "folder_id" {
   type        = string
-  description = "https://cloud.yandex.ru/docs/resource-manager/operations/folder/get-id"
+  description = "Идентификатор каталога в Yandex Cloud. Документация: https://cloud.yandex.ru/docs/resource-manager/operations/folder/get-id"
 }
 
 variable "default_zone" {
   type        = string
-  description = "https://cloud.yandex.ru/docs/overview/concepts/geo-scope"
+  description = "Зона доступности Yandex Cloud по умолчанию. Документация: https://cloud.yandex.ru/docs/overview/concepts/geo-scope"
 }
 
 variable "resource_prefix" {
   type        = string
-  description = "Prefix for project resources"
+  description = "Префикс имён ресурсов проекта"
 }
 
 variable "vpc_cidr" {
   type        = string
-  description = "VPC IPv4 CIDR"
+  description = "Диапазон IPv4-адресов VPC в формате CIDR"
 }
 
 variable "subnets" {
-  description = "Subnets by logical availability-zone key"
+  description = "Подсети, сгруппированные по логическим идентификаторам зон доступности"
 
   type = map(object({
     zone = string
@@ -37,11 +37,11 @@ variable "subnets" {
         for subnet in values(var.subnets) : subnet.zone
       ])) == length(var.subnets)
     )
-    error_message = "Each subnet must use a unique availability zone."
+    error_message = "Каждая подсеть должна находиться в отдельной зоне доступности."
   }
 }
 variable "nat_subnet" {
-  description = "Dedicated subnet for NAT and Bastion instance"
+  description = "Выделенная подсеть для NAT-инстанса и Bastion"
 
   type = object({
     zone = string
@@ -53,12 +53,12 @@ variable "nat_subnet" {
       can(cidrnetmask(var.nat_subnet.cidr)) &&
       can(cidrhost(var.nat_subnet.cidr, 1))
     )
-    error_message = "NAT subnet must have a valid IPv4 CIDR."
+    error_message = "Для подсети NAT необходимо указать корректный диапазон IPv4 в формате CIDR."
   }
 }
 
 variable "nat_admin_cidrs" {
-  description = "IPv4 CIDRs allowed to access NAT Bastion over SSH"
+  description = "Диапазоны IPv4-адресов, которым разрешён SSH-доступ к NAT Bastion"
   type        = list(string)
 
   validation {
@@ -70,22 +70,22 @@ variable "nat_admin_cidrs" {
       ])
     )
 
-    error_message = "nat_admin_cidrs must contain valid IPv4 CIDRs."
+    error_message = "Переменная nat_admin_cidrs должна содержать корректные диапазоны IPv4 в формате CIDR."
   }
 }
 
 variable "nat_ssh_public_key_path" {
-  description = "Public SSH key for NAT/Bastion instance"
+  description = "Путь к открытому SSH-ключу для NAT-инстанса и Bastion"
   type        = string
 
   validation {
     condition     = fileexists(pathexpand(var.nat_ssh_public_key_path))
-    error_message = "NAT SSH public key file does not exist."
+    error_message = "Файл открытого SSH-ключа для NAT не существует."
   }
 }
 
 variable "nat_instance" {
-  description = "NAT/Bastion instance configuration"
+  description = "Параметры конфигурации NAT-инстанса и Bastion"
 
   type = object({
     name                      = string
@@ -109,12 +109,12 @@ variable "nat_instance" {
       var.nat_instance.cores > 0 &&
       var.nat_instance.memory_gb > 0
     )
-    error_message = "NAT instance disk must be at least 8 GB and CPU/RAM must be positive."
+    error_message = "Размер диска NAT-инстанса должен быть не менее 8 ГБ, а значения CPU и RAM — больше нуля."
   }
 }
 
 variable "ycr_puller" {
-  description = "Configuration of Kubernetes YCR pull identity"
+  description = "Параметры учётной записи Kubernetes для загрузки образов из Yandex Container Registry"
 
   type = object({
     service_account_name_suffix = string
@@ -139,23 +139,23 @@ variable "ycr_puller" {
       var.ycr_puller.registry_role ==
       "container-registry.images.puller"
     )
-    error_message = "YCR puller must have pull-only permissions."
+    error_message = "Учётной записи YCR разрешена только загрузка образов. Другие права не допускаются."
   }
 }
 
 variable "nat_http_port" {
-  description = "HTTP port for Kubernetes ingress"
+  description = "HTTP-порт для входящего трафика Kubernetes"
   type        = number
   default     = 80
 
   validation {
     condition     = var.nat_http_port >= 1 && var.nat_http_port <= 65535
-    error_message = "nat_http_port must be between 1 and 65535."
+    error_message = "Значение nat_http_port должно находиться в диапазоне от 1 до 65535."
   }
 }
 
 variable "nat_http_cidrs" {
-  description = "IPv4 CIDRs allowed to access the Kubernetes ingress through NAT"
+  description = "Диапазоны IPv4-адресов, которым разрешён доступ к входящему HTTP-трафику Kubernetes через NAT"
   type        = list(string)
   default     = ["0.0.0.0/0"]
 
@@ -167,12 +167,12 @@ variable "nat_http_cidrs" {
         can(cidrnetmask(cidr))
       ])
     )
-    error_message = "nat_http_cidrs must contain valid IPv4 CIDRs."
+    error_message = "Переменная nat_http_cidrs должна содержать корректные диапазоны IPv4 в формате CIDR."
   }
 }
 
 variable "csi_driver" {
-  description = "Configuration of Yandex Cloud CSI Driver identity"
+  description = "Параметры учётной записи для драйвера Yandex Cloud CSI"
 
   type = object({
     service_account_name_suffix = string
@@ -190,4 +190,14 @@ variable "csi_driver" {
 
     private_key_entry = string
   })
+}
+
+variable "object_storage_endpoint" {
+  description = "HTTPS endpoint Object Storage, используемый terraform.sh для S3 backend."
+  type        = string
+
+  validation {
+    condition     = can(regex("^https://[A-Za-z0-9.-]+(:[0-9]+)?$", var.object_storage_endpoint))
+    error_message = "object_storage_endpoint должен быть корректным HTTPS endpoint."
+  }
 }

@@ -1,0 +1,14 @@
+{
+  "resource_prefix": "your-project-prefix",
+  "public_ipv4_cidr": "0.0.0.0/0",
+  "tcp_protocol": "TCP",
+  "any_protocol": "ANY",
+  "ssh_user": "ubuntu",
+  "ubuntu_image_id": "<UBUNTU_IMAGE_ID>",
+  "object_storage_endpoint": "https://storage.yandexcloud.net",
+  "ssh_port": 22,
+  "k8s_api_port": 6443,
+  "http_port": 80,
+  "https_port": 443,
+  "traefik_nodeport": 30080
+}
