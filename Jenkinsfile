@@ -77,16 +77,17 @@ spec:
                     TF_VERSION=1.12.0
                     cd /tmp
 
-                    curl -fsSLo terraform.zip \
-                      "https://releases.hashicorp.com/terraform/${TF_VERSION}/terraform_${TF_VERSION}_linux_${TF_ARCH}.zip"
+                    TF_ARCHIVE="terraform_${TF_VERSION}_linux_${TF_ARCH}.zip"
+
+                    curl -fsSLo "$TF_ARCHIVE" \
+                      "https://releases.hashicorp.com/terraform/${TF_VERSION}/$TF_ARCHIVE"
 
                     curl -fsSLo SHA256SUMS \
                       "https://releases.hashicorp.com/terraform/${TF_VERSION}/terraform_${TF_VERSION}_SHA256SUMS"
 
-                    grep "terraform_${TF_VERSION}_linux_${TF_ARCH}.zip$" SHA256SUMS \
-                      | sha256sum -c -
+                    grep "  ${TF_ARCHIVE}$" SHA256SUMS | sha256sum -c -
 
-                    unzip -oq terraform.zip -d /usr/local/bin
+                    unzip -oq "$TF_ARCHIVE" -d /usr/local/bin
                     chmod 0755 /usr/local/bin/terraform
 
                     terraform version
