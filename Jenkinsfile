@@ -52,6 +52,7 @@ spec:
     environment {
         TF_IN_AUTOMATION = 'true'
         TF_INPUT = 'false'
+        TF_CLI_CONFIG_FILE = '/tmp/terraform.rc'
     }
 
     stages {
@@ -65,7 +66,20 @@ spec:
             steps {
                 sh '''
                     set -eu
-                    apk add --no-cache aws-cli bash ca-certificates coreutils curl jq unzip
+                    apk add --no-cache aws-cli bash ca-certificates coreutils curl jq unzip su-exec
+
+                    cat > /tmp/terraform.rc <<'TFRC'
+provider_installation {
+  network_mirror {
+    url = "https://terraform-mirror.yandexcloud.net/"
+    include = ["registry.terraform.io/*/*"]
+  }
+  direct {
+    exclude = ["registry.terraform.io/*/*"]
+  }
+}
+TFRC
+                    chmod 0644 /tmp/terraform.rc
 
                     case "$(uname -m)" in
                       x86_64) TF_ARCH=amd64 ;;
@@ -121,7 +135,7 @@ spec:
 
         stage('Аутентификация WIF и план Terraform') {
             steps {
-                sh 'bash ci/wif-terraform.sh plan'
+                sh 'su-exec 1000:1000 bash ci/wif-terraform.sh plan'
             }
         }
 
@@ -138,7 +152,7 @@ spec:
 
         stage('Применение изменений Terraform') {
             steps {
-                sh 'bash ci/wif-terraform.sh apply'
+                sh 'su-exec 1000:1000 bash ci/wif-terraform.sh apply'
             }
         }
     }
