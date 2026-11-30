@@ -77,14 +77,37 @@ spec:
                     cd /tmp
 
                     TF_ARCHIVE="terraform_${TF_VERSION}_linux_${TF_ARCH}.zip"
+                    TF_MIRROR="https://hashicorp-releases.yandexcloud.net/terraform/${TF_VERSION}"
+                    TF_OFFICIAL="https://releases.hashicorp.com/terraform/${TF_VERSION}"
 
-                    curl -fsSLo "$TF_ARCHIVE" \
-                      "https://releases.hashicorp.com/terraform/${TF_VERSION}/$TF_ARCHIVE"
+                    download_terraform_file() {
+                      FILE_NAME="$1"
 
-                    curl -fsSLo SHA256SUMS \
-                      "https://releases.hashicorp.com/terraform/${TF_VERSION}/terraform_${TF_VERSION}_SHA256SUMS"
+                      echo "Загрузка ${FILE_NAME}..."
 
-                    grep "  ${TF_ARCHIVE}$" SHA256SUMS | sha256sum -c -
+                      if curl -fL --retry 2 --connect-timeout 15 --max-time 180 \
+                        -o "$FILE_NAME" "${TF_MIRROR}/${FILE_NAME}"; then
+                        echo "Источник: зеркало Yandex Cloud."
+                        return 0
+                      fi
+
+                      echo "Зеркало недоступно. Пробуем HashiCorp..." >&2
+
+                      if curl -fL --retry 2 --connect-timeout 15 --max-time 180 \
+                        -o "$FILE_NAME" "${TF_OFFICIAL}/${FILE_NAME}"; then
+                        echo "Источник: HashiCorp."
+                        return 0
+                      fi
+
+                      echo "Не удалось загрузить ${FILE_NAME} ни из одного источника." >&2
+                      return 1
+                    }
+
+                    download_terraform_file "$TF_ARCHIVE"
+                    download_terraform_file "terraform_${TF_VERSION}_SHA256SUMS"
+
+                    echo "Проверка контрольной суммы Terraform..."
+                    grep "  ${TF_ARCHIVE}$" "terraform_${TF_VERSION}_SHA256SUMS" | sha256sum -c -
 
                     unzip -oq "$TF_ARCHIVE" -d /usr/local/bin
                     chmod 0755 /usr/local/bin/terraform
