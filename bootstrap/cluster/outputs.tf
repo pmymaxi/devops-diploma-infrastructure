@@ -19,10 +19,9 @@ output "cluster_access" {
   description = "Параметры SSH-подключения для Ansible и Bastion"
 
   value = {
-    ssh_user             = var.ssh_user
-    ssh_private_key_file = trimsuffix(pathexpand(var.ssh_public_key_path), ".pub")
-    bastion_ssh_user     = local.foundation_contract.nat_instance_ssh_user
-    bastion_public_ip    = local.foundation_contract.nat_instance_public_ip
+    ssh_user          = var.ssh_user
+    bastion_ssh_user  = local.foundation_contract.nat_instance_ssh_user
+    bastion_public_ip = local.foundation_contract.nat_instance_public_ip
   }
 }
 
@@ -32,8 +31,7 @@ output "ssh_commands" {
   value = {
     for node_name, instance in yandex_compute_instance.node :
     node_name => format(
-      "ssh -o IdentitiesOnly=yes -i %s -J %s@%s %s@%s",
-      trimsuffix(pathexpand(var.ssh_public_key_path), ".pub"),
+      "ssh -J %s@%s %s@%s",
       local.foundation_contract.nat_instance_ssh_user,
       local.foundation_contract.nat_instance_public_ip,
       var.ssh_user,

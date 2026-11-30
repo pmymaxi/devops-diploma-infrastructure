@@ -139,17 +139,6 @@ TFRC
             }
         }
 
-        stage('Подтверждение изменений инфраструктуры') {
-            steps {
-                timeout(time: 30, unit: 'MINUTES') {
-                    input(
-                        message: 'План Terraform проверен. Разрешить применение изменений в Yandex Cloud?',
-                        ok: 'Применить изменения инфраструктуры'
-                    )
-                }
-            }
-        }
-
         stage('Применение изменений Terraform') {
             steps {
                 sh 'su-exec 1000:1000 bash ci/wif-terraform.sh apply'

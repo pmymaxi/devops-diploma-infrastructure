@@ -27,10 +27,6 @@ output "kubespray_inventory" {
       control_plane_nodes = local.kubespray_control_plane_nodes
       worker_nodes        = local.kubespray_worker_nodes
       ssh_user            = var.ssh_user
-      ssh_private_key_file = trimsuffix(
-        pathexpand(var.ssh_public_key_path),
-        ".pub"
-      )
 
       bastion_public_ip = local.foundation_contract.nat_instance_public_ip
       bastion_ssh_user  = local.foundation_contract.nat_instance_ssh_user

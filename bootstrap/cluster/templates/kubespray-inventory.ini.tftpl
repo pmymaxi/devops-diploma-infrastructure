@@ -21,9 +21,8 @@ kube_node
 calico_rr
 
 [nat]
-nat-gateway ansible_host=${bastion_public_ip} nat_private_ip=${nat_private_ip} vpc_cidr=${vpc_cidr} ansible_user=${bastion_ssh_user} ansible_ssh_private_key_file=${ssh_private_key_file} ansible_ssh_common_args='-o IdentitiesOnly=yes'
+nat-gateway ansible_host=${bastion_public_ip} nat_private_ip=${nat_private_ip} vpc_cidr=${vpc_cidr} ansible_user=${bastion_ssh_user} ansible_ssh_common_args='-o IdentitiesOnly=yes'
 
 [all:vars]
 ansible_user=${ssh_user}
-ansible_ssh_private_key_file=${ssh_private_key_file}
 ansible_ssh_common_args='-o IdentitiesOnly=yes -o ProxyJump=${bastion_ssh_user}@${bastion_public_ip}'
