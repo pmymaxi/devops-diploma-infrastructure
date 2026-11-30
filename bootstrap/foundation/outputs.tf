@@ -82,3 +82,44 @@ output "folder_id" {
   description = "Идентификатор каталога Yandex Cloud"
   value       = var.folder_id
 }
+
+
+output "cluster_state_bucket_name" {
+  description = "Отдельный закрытый бакет для Terraform state кластера Kubernetes."
+  value       = yandex_storage_bucket.cluster_state.bucket
+}
+
+
+output "kubernetes_jwks_bucket_name" {
+  description = "Бакет с публичным чтением JWKS Kubernetes OIDC."
+  value       = yandex_storage_bucket.kubernetes_jwks.bucket
+}
+
+output "kubernetes_jwks_object_key" {
+  description = "Ключ объекта для публикации JWKS Kubernetes OIDC."
+  value       = var.kubernetes_jwks_object_key
+}
+
+
+output "kubernetes_jwks_url" {
+  description = "Публичный URL объекта JWKS Kubernetes OIDC."
+  value       = local.kubernetes_jwks_url
+}
+
+
+output "jenkins_wif_federation_id" {
+  description = "Идентификатор OIDC-федерации для Kubernetes-агентов Jenkins."
+  value       = yandex_iam_workload_identity_oidc_federation.jenkins_kubernetes.id
+}
+
+
+output "jenkins_wif_external_subject_id" {
+  description = "Точное значение Kubernetes OIDC subject, связанное с IAM-сервисным аккаунтом Jenkins."
+  value       = local.jenkins_kubernetes_external_subject_id
+}
+
+
+output "jenkins_federated_credential_id" {
+  description = "Идентификатор федеративных учётных данных Jenkins."
+  value       = yandex_iam_workload_identity_federated_credential.jenkins_kubernetes.id
+}

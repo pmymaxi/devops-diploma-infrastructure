@@ -1,6 +1,6 @@
 resource "yandex_vpc_security_group" "admin_ssh" {
   name       = "${var.resource_prefix}-admin-ssh"
-  network_id = data.terraform_remote_state.foundation.outputs.vpc_id
+  network_id = local.foundation_contract.vpc_id
 
   ingress {
     protocol       = var.tcp_protocol
@@ -16,7 +16,7 @@ resource "yandex_vpc_security_group" "admin_ssh" {
 
 resource "yandex_vpc_security_group" "master_public" {
   name       = "${var.resource_prefix}-master-public"
-  network_id = data.terraform_remote_state.foundation.outputs.vpc_id
+  network_id = local.foundation_contract.vpc_id
 
   ingress {
     protocol       = var.tcp_protocol
@@ -45,7 +45,7 @@ resource "yandex_vpc_security_group" "master_public" {
 resource "yandex_vpc_security_group" "traefik_nodeport" {
   name        = "${var.resource_prefix}-traefik-nodeport"
   description = "Allow external HTTP traffic to Traefik NodePort"
-  network_id  = data.terraform_remote_state.foundation.outputs.vpc_id
+  network_id  = local.foundation_contract.vpc_id
 
   ingress {
     description    = "Allow HTTP traffic to Traefik NodePort"

@@ -21,8 +21,8 @@ output "cluster_access" {
   value = {
     ssh_user             = var.ssh_user
     ssh_private_key_file = trimsuffix(pathexpand(var.ssh_public_key_path), ".pub")
-    bastion_ssh_user     = data.terraform_remote_state.foundation.outputs.nat_instance_ssh_user
-    bastion_public_ip    = data.terraform_remote_state.foundation.outputs.nat_instance_public_ip
+    bastion_ssh_user     = local.foundation_contract.nat_instance_ssh_user
+    bastion_public_ip    = local.foundation_contract.nat_instance_public_ip
   }
 }
 
@@ -34,8 +34,8 @@ output "ssh_commands" {
     node_name => format(
       "ssh -o IdentitiesOnly=yes -i %s -J %s@%s %s@%s",
       trimsuffix(pathexpand(var.ssh_public_key_path), ".pub"),
-      data.terraform_remote_state.foundation.outputs.nat_instance_ssh_user,
-      data.terraform_remote_state.foundation.outputs.nat_instance_public_ip,
+      local.foundation_contract.nat_instance_ssh_user,
+      local.foundation_contract.nat_instance_public_ip,
       var.ssh_user,
       instance.network_interface[0].ip_address
     )

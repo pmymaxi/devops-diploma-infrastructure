@@ -1,7 +1,7 @@
 data "yandex_vpc_subnet" "node" {
   for_each = var.nodes
 
-  subnet_id = data.terraform_remote_state.foundation.outputs.subnet_ids[
+  subnet_id = local.foundation_contract.subnet_ids[
     each.value.subnet_key
   ]
 }

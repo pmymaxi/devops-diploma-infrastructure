@@ -32,10 +32,10 @@ output "kubespray_inventory" {
         ".pub"
       )
 
-      bastion_public_ip = data.terraform_remote_state.foundation.outputs.nat_instance_public_ip
-      bastion_ssh_user  = data.terraform_remote_state.foundation.outputs.nat_instance_ssh_user
-      nat_private_ip    = data.terraform_remote_state.foundation.outputs.nat_instance_private_ip
-      vpc_cidr          = data.terraform_remote_state.foundation.outputs.vpc_cidr
+      bastion_public_ip = local.foundation_contract.nat_instance_public_ip
+      bastion_ssh_user  = local.foundation_contract.nat_instance_ssh_user
+      nat_private_ip    = local.foundation_contract.nat_instance_private_ip
+      vpc_cidr          = local.foundation_contract.vpc_cidr
     }
   )
 }

@@ -201,3 +201,38 @@ variable "object_storage_endpoint" {
     error_message = "object_storage_endpoint должен быть корректным HTTPS endpoint."
   }
 }
+
+
+variable "kubernetes_oidc_issuer" {
+  description = "URL издателя OIDC, объявленный API-сервером self-hosted Kubernetes."
+  type        = string
+  nullable    = false
+}
+
+
+variable "kubernetes_oidc_audience" {
+  description = "Аудитория, указываемая в проецируемых токенах Kubernetes ServiceAccount."
+  type        = string
+  nullable    = false
+}
+
+
+variable "kubernetes_jenkins_namespace" {
+  description = "Namespace с отдельным ServiceAccount Jenkins для инфраструктурных задач."
+  type        = string
+  nullable    = false
+}
+
+
+variable "kubernetes_jenkins_service_account_name" {
+  description = "Отдельный Kubernetes ServiceAccount для инфраструктурных агентов Jenkins."
+  type        = string
+  nullable    = false
+}
+
+
+variable "kubernetes_jwks_object_key" {
+  description = "Ключ объекта для публикации JWKS Kubernetes OIDC."
+  type        = string
+  nullable    = false
+}

@@ -54,7 +54,7 @@ case "$COMMAND" in
   destroy)
     fail "destroy заблокирован. Для удаления инфраструктуры используй отдельный осознанный процесс."
     ;;
-  plan|apply|validate|output|show|state|providers)
+  plan|apply|plan-owner|apply-owner|validate|output|show|state|providers|untaint)
     ;;
   *)
     usage
@@ -117,7 +117,11 @@ foundation_state_key="$(terraform -chdir="$BOOTSTRAP_DIR" output -raw foundation
 [[ "$foundation_state_key" =~ ^[a-zA-Z0-9._/-]+$ ]] || fail "Некорректный ключ Foundation state из Bootstrap output."
 
 # IAM token exists only in this process tree and is never written to disk.
-token="$(yc iam create-token --impersonate-service-account-id "$service_account_id")" || fail "Не удалось получить IAM token для сервисного аккаунта Terraform. Проверь права impersonation."
+if [[ "$COMMAND" == "plan-owner" || "$COMMAND" == "apply-owner" ]]; then
+  token="$(yc iam create-token)" || fail "Не удалось получить IAM token активной учётной записи Cloud Owner."
+else
+  token="$(yc iam create-token --impersonate-service-account-id "$service_account_id")" || fail "Не удалось получить IAM token для сервисного аккаунта Terraform. Проверь права impersonation."
+fi
 [[ -n "$token" ]] || fail "Yandex Cloud вернул пустой IAM token."
 
 # Use the explicit local AWS profile; ignore inherited AWS access-key variables.
@@ -152,10 +156,15 @@ chmod 600 "$backend_config"
 terraform -chdir="$FOUNDATION_DIR" init -input=false -backend-config="$backend_config" >&2
 
 case "$COMMAND" in
-  plan)
+  untaint)
+    [[ $# -eq 1 ]] || fail "Для untaint укажи только один адрес ресурса."
+    [[ "$1" == "yandex_storage_bucket.cluster_state" ]] || fail "Через wrapper разрешён untaint только cluster_state."
+    terraform -chdir="$FOUNDATION_DIR" untaint "$1"
+    ;;
+  plan|plan-owner)
     terraform -chdir="$FOUNDATION_DIR" plan "$@"
     ;;
-  apply)
+  apply|apply-owner)
     [[ $# -eq 1 ]] || fail "Для apply укажи ровно один абсолютный путь к сохранённому plan-файлу."
     [[ "$1" == /* ]] || fail "Для apply используй абсолютный путь к plan-файлу."
     [[ -f "$1" ]] || fail "Plan-файл не найден: $1"
@@ -167,7 +176,7 @@ case "$COMMAND" in
         terraform -chdir="$FOUNDATION_DIR" state "$@"
         ;;
       *)
-        fail "Через wrapper разрешены только read-only команды state: list, show, pull."
+        fail "Разрешены state list, show, pull и адресный untaint cluster_state."
         ;;
     esac
     ;;

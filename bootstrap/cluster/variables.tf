@@ -23,11 +23,6 @@ variable "object_storage_region" {
   type        = string
 }
 
-variable "foundation_state_key" {
-  description = "Ключ Terraform State конфигурации Foundation"
-  type        = string
-}
-
 variable "admin_cidrs" {
   type        = list(string)
   description = "Публичные IPv4-адреса администраторов, которым разрешён доступ"
@@ -148,4 +143,11 @@ variable "traefik_nodeport" {
     condition     = var.traefik_nodeport >= 1 && var.traefik_nodeport <= 65535
     error_message = "Переменная traefik_nodeport должна находиться в диапазоне от 1 до 65535."
   }
+}
+
+
+variable "foundation_contract_json" {
+  description = "JSON Foundation Contract, загруженный из отдельного закрытого Object Storage bucket."
+  type        = string
+  nullable    = false
 }

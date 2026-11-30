@@ -37,7 +37,7 @@ resource "yandex_compute_instance" "node" {
 
     security_group_ids = toset(concat(
       [
-        data.terraform_remote_state.foundation.outputs.k8s_internal_security_group_id,
+        local.foundation_contract.k8s_internal_security_group_id,
         yandex_vpc_security_group.admin_ssh.id
       ],
       each.value.is_control_plane

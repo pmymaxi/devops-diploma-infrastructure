@@ -5,3 +5,6 @@ backend.hcl
 *.auto.tfvars
 terraform.tfvars
 crash.log
+
+# Данные инфраструктуры, создаваемые во время выполнения
+.generated/
