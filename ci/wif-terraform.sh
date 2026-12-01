@@ -256,13 +256,15 @@ if [[ "$MODE" == "plan" ]]; then
     -out="$PLAN_FILE"
 
   echo
-  echo "===== СВОДКА ПЛАНА TERRAFORM ====="
+  echo "===== ПОЛНЫЙ ПЛАН TERRAFORM ====="
 
-  terraform -chdir="$MAIN_DIR" show -no-color "$PLAN_FILE" |
-    grep -E '^(Plan:|No changes)' || true
+  terraform -chdir="$MAIN_DIR" show \
+    -no-color \
+    "$PLAN_FILE"
 
   echo
   echo "План сохранён: $PLAN_FILE"
+  echo "===== ПЛАН TERRAFORM СФОРМИРОВАН УСПЕШНО ====="
 
 else
   [[ -s "$PLAN_FILE" ]] || fail "Сохранённый Main Terraform plan не найден."

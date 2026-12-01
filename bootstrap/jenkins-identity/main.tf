@@ -77,3 +77,23 @@ resource "yandex_resourcemanager_folder_iam_member" "jenkins_vpc_security_groups
   role      = "vpc.securityGroups.admin"
   member    = local.jenkins_service_account_member
 }
+# Jenkins читает метаданные IAM-ресурсов, которыми управляет единый Terraform root.
+resource "yandex_resourcemanager_folder_iam_member" "jenkins_iam_viewer" {
+  folder_id = var.project_folder_id
+  role      = "iam.viewer"
+  member    = local.jenkins_service_account_member
+}
+
+# Jenkins читает метаданные секретов Lockbox без доступа к их содержимому.
+resource "yandex_resourcemanager_folder_iam_member" "jenkins_lockbox_viewer" {
+  folder_id = var.project_folder_id
+  role      = "lockbox.viewer"
+  member    = local.jenkins_service_account_member
+}
+
+# Jenkins читает метаданные объектов и бакетов Object Storage.
+resource "yandex_resourcemanager_folder_iam_member" "jenkins_storage_viewer" {
+  folder_id = var.project_folder_id
+  role      = "storage.configViewer"
+  member    = local.jenkins_service_account_member
+}
