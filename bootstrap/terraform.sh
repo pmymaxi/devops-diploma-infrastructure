@@ -18,6 +18,7 @@ usage() {
   ./terraform.sh output [аргументы Terraform]
   ./terraform.sh show [аргументы Terraform]
   ./terraform.sh state list|show|pull [аргументы Terraform]
+  ./terraform.sh import ADDRESS IMPORT_ID
   ./terraform.sh providers
   ./terraform.sh fmt [аргументы Terraform]
   ./terraform.sh version
@@ -53,7 +54,7 @@ case "$COMMAND" in
   destroy)
     fail "destroy заблокирован. Для удаления Bootstrap нужен отдельный осознанный процесс."
     ;;
-  plan|apply|validate|output|show|state|providers)
+  plan|apply|validate|output|show|state|providers|import)
     ;;
   *)
     usage
@@ -122,6 +123,11 @@ case "$COMMAND" in
       || fail "Plan-файл не найден: $1"
 
     terraform -chdir="$BOOTSTRAP_DIR" apply "$1"
+    ;;
+  import)
+    [[ $# -eq 2 ]] \
+      || fail "Для import укажи ADDRESS и IMPORT_ID."
+    terraform -chdir="$BOOTSTRAP_DIR" import -input=false "$@"
     ;;
   state)
     case "${1:-}" in

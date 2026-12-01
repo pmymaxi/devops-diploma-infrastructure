@@ -1,0 +1,25 @@
+# Имя закрытого бакета для Terraform State.
+# Имя должно быть глобально уникальным.
+bucket_name = "replace-with-unique-bucket-name"
+
+# Имя сервисного аккаунта Terraform.
+service_account_name = "sa-terraform-diploma"
+
+# IAM subject оператора, который запускает Terraform.
+# Для пользователя Yandex Cloud: userAccount:<USER_ID>.
+# Нужен для impersonation Terraform SA и управления ключом доступа к backend.
+# Укажи реальный ID пользователя вместо <USER_ID>.
+operator_subject = "userAccount:<USER_ID>"
+
+# Роли сервисного аккаунта Terraform на уровне каталога.
+terraform_roles = [
+  "compute.admin",
+  "vpc.admin",
+  "container-registry.admin",
+  "storage.editor",
+  "iam.serviceAccounts.admin",
+  "lockbox.editor",
+  "resource-manager.admin",
+]
+
+default_zone = "ru-central1-a"

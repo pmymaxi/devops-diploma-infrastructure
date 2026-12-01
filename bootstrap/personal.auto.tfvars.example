@@ -1,0 +1,3 @@
+# Идентификаторы облака и каталога Yandex Cloud.
+cloud_id  = "<CLOUD_ID>"
+folder_id = "<FOLDER_ID>"
