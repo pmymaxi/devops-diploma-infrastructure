@@ -64,8 +64,9 @@ resource "yandex_resourcemanager_folder_iam_member" "terraform_wif_federation_us
   member    = local.terraform_service_account_member
 }
 
-# Jenkins управляет только ресурсами Compute и группами безопасности
-# которые необходимы текущей конфигурации Terraform для кластера Kubernetes.
+# Jenkins управляет Compute и группами безопасности Kubernetes.
+# Дополнительные роли предоставляют только необходимые права чтения метаданных
+# IAM, Lockbox, Container Registry и отдельного публичного JWKS-бакета.
 resource "yandex_resourcemanager_folder_iam_member" "jenkins_compute_editor" {
   folder_id = var.project_folder_id
   role      = "compute.editor"
@@ -96,4 +97,30 @@ resource "yandex_resourcemanager_folder_iam_member" "jenkins_storage_viewer" {
   folder_id = var.project_folder_id
   role      = "storage.configViewer"
   member    = local.jenkins_service_account_member
+}
+
+# Jenkins читает политики доступа проектной папки.
+# Изменение назначенных ролей этой ролью не разрешается.
+resource "yandex_resourcemanager_folder_iam_member" "jenkins_resource_manager_auditor" {
+  folder_id = var.project_folder_id
+  role      = "resource-manager.auditor"
+  member    = local.jenkins_service_account_member
+}
+
+# Jenkins читает метаданные и политики доступа Container Registry.
+resource "yandex_resourcemanager_folder_iam_member" "jenkins_container_registry_viewer" {
+  folder_id = var.project_folder_id
+  role      = "container-registry.viewer"
+  member    = local.jenkins_service_account_member
+}
+
+# Jenkins читает метки объектов только в выделенном JWKS-бакете.
+# Доступ к Terraform State и другим бакетам этой ролью не предоставляется.
+resource "yandex_storage_bucket_iam_binding" "jenkins_kubernetes_jwks_reader" {
+  bucket = var.kubernetes_jwks_bucket_name
+  role   = "storage.viewer"
+
+  members = [
+    local.jenkins_service_account_member
+  ]
 }

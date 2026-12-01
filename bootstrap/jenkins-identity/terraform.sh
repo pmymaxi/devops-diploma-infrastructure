@@ -66,12 +66,16 @@ case "$COMMAND" in
                 jq -er '.'
         )" || fail "Could not resolve project folder ID from Bootstrap."
 
-        [[ -n "$cloud_id" && -n "$terraform_sa_id" && -n "$project_folder_id" ]] ||
-            fail "Bootstrap values are incomplete."
+        kubernetes_jwks_bucket_name="$(
+            "$BOOTSTRAP_DIR/foundation/terraform.sh" output -raw kubernetes_jwks_bucket_name
+        )" || fail "Не удалось получить имя JWKS-бакета из Foundation."
+
+        [[ -n "$cloud_id" && -n "$terraform_sa_id" && -n "$project_folder_id" && -n "$kubernetes_jwks_bucket_name" ]] ||
+            fail "Bootstrap или Foundation outputs не содержат обязательных значений."
 
         # Аутентификация от имени текущей учётной записи владельца облака.
         # Здесь не используется impersonation существующего сервисного аккаунта Terraform.
-        unset YC_TOKEN TF_VAR_cloud_id TF_VAR_project_folder_id TF_VAR_terraform_service_account_id
+        unset YC_TOKEN TF_VAR_cloud_id TF_VAR_project_folder_id TF_VAR_terraform_service_account_id TF_VAR_kubernetes_jwks_bucket_name
 
         export YC_TOKEN
         YC_TOKEN="$(yc iam create-token)" ||
@@ -80,6 +84,7 @@ case "$COMMAND" in
         export TF_VAR_cloud_id="$cloud_id"
         export TF_VAR_project_folder_id="$project_folder_id"
         export TF_VAR_terraform_service_account_id="$terraform_sa_id"
+        export TF_VAR_kubernetes_jwks_bucket_name="$kubernetes_jwks_bucket_name"
 
         if [[ "$COMMAND" == "plan" ]]; then
             terraform -chdir="$SCRIPT_DIR" plan "$@"

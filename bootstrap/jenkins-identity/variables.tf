@@ -38,3 +38,9 @@ variable "project_folder_id" {
   description = "Идентификатор существующей папки проекта, в которой управляется инфраструктура Kubernetes"
   type        = string
 }
+
+
+variable "kubernetes_jwks_bucket_name" {
+  description = "Имя отдельного бакета Kubernetes JWKS из outputs Foundation"
+  type        = string
+}
