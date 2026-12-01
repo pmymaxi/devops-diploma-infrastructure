@@ -1,0 +1,15 @@
+# Пример конфигурации backend Yandex Object Storage.
+# Реальный backend.hcl формируется отдельно и не добавляется в Git.
+
+endpoints = {
+  s3 = "https://storage.yandexcloud.net"
+}
+
+bucket = "<BOOTSTRAP_STATE_BUCKET>"
+region = "<OBJECT_STORAGE_REGION>"
+key    = "main/terraform.tfstate"
+
+skip_region_validation      = true
+skip_credentials_validation = true
+skip_requesting_account_id   = true
+skip_s3_checksum             = true
