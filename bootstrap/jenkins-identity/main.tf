@@ -124,3 +124,12 @@ resource "yandex_storage_bucket_iam_binding" "jenkins_kubernetes_jwks_reader" {
     local.jenkins_service_account_member
   ]
 }
+
+
+# Jenkins может читать сведения о собственной федеративной учётной записи.
+# Управление федеративными учётными данными остаётся за Terraform.
+resource "yandex_iam_service_account_iam_member" "jenkins_federated_credential_viewer" {
+  service_account_id = yandex_iam_service_account.jenkins.id
+  role               = "iam.serviceAccounts.federatedCredentialViewer"
+  member             = local.jenkins_service_account_member
+}
