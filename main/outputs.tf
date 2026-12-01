@@ -52,3 +52,43 @@ output "jenkins_wif_federation_id" {
   description = "Идентификатор Jenkins WIF Federation."
   value       = module.foundation.jenkins_wif_federation_id
 }
+
+
+# Идентификатор каталога Yandex Cloud.
+output "folder_id" {
+  description = "Идентификатор каталога Yandex Cloud."
+  value       = module.foundation.folder_id
+}
+
+# Метаданные сервисного аккаунта и ключа CSI.
+# Закрытая часть ключа хранится в Lockbox.
+output "k8s_csi_driver_service_account_id" {
+  description = "Идентификатор сервисного аккаунта CSI."
+  value       = module.foundation.k8s_csi_driver_service_account_id
+}
+
+output "k8s_csi_driver_lockbox_secret_id" {
+  description = "Идентификатор секрета Lockbox CSI."
+  value       = module.foundation.k8s_csi_driver_lockbox_secret_id
+}
+
+output "k8s_csi_driver_key_metadata" {
+  description = "Несекретные метаданные ключа CSI."
+  value       = module.foundation.k8s_csi_driver_key_metadata
+}
+
+# Метаданные сервисного аккаунта и ключа YCR Puller.
+output "k8s_ycr_puller_service_account_id" {
+  description = "Идентификатор сервисного аккаунта YCR Puller."
+  value       = module.foundation.k8s_ycr_puller_service_account_id
+}
+
+output "k8s_ycr_puller_lockbox_secret_id" {
+  description = "Идентификатор секрета Lockbox YCR Puller."
+  value       = module.foundation.k8s_ycr_puller_lockbox_secret_id
+}
+
+output "k8s_ycr_puller_key_metadata" {
+  description = "Несекретные метаданные ключа YCR Puller."
+  value       = module.foundation.k8s_ycr_puller_key_metadata
+}
