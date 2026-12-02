@@ -12,13 +12,3 @@ output "state_bucket_name" {
   description = "Имя закрытого бакета Object Storage для удалённого хранения Terraform State."
   value       = yandex_storage_bucket.terraform_state.bucket
 }
-
-output "foundation_backend_key" {
-  description = "Рекомендуемый ключ S3 backend для постоянного состояния Foundation."
-  value       = "foundation/terraform.tfstate"
-}
-
-output "cluster_backend_key" {
-  description = "Рекомендуемый ключ S3 backend для состояния временного кластера Kubernetes."
-  value       = "cluster/terraform.tfstate"
-}

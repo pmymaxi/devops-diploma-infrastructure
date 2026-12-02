@@ -54,7 +54,6 @@ crash.*.log
 .vscode/
 .DS_Store
 /bootstrap/getip.sh
-/bootstrap/foundation/sshkube.sh
 
 # Credentials and private keys (never commit)
 credentials/

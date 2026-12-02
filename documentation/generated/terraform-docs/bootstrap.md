@@ -41,8 +41,6 @@ No modules.
 
 | Name | Description |
 | ---- | ----------- |
-| <a name="output_cluster_backend_key"></a> [cluster\_backend\_key](#output\_cluster\_backend\_key) | Рекомендуемый ключ S3 backend для состояния временного кластера Kubernetes. |
-| <a name="output_foundation_backend_key"></a> [foundation\_backend\_key](#output\_foundation\_backend\_key) | Рекомендуемый ключ S3 backend для постоянного состояния Foundation. |
 | <a name="output_state_bucket_name"></a> [state\_bucket\_name](#output\_state\_bucket\_name) | Имя закрытого бакета Object Storage для удалённого хранения Terraform State. |
 | <a name="output_terraform_service_account_id"></a> [terraform\_service\_account\_id](#output\_terraform\_service\_account\_id) | Идентификатор сервисного аккаунта, используемого основными конфигурациями Terraform. |
 | <a name="output_terraform_service_account_name"></a> [terraform\_service\_account\_name](#output\_terraform\_service\_account\_name) | Имя сервисного аккаунта Terraform. |
