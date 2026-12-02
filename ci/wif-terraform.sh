@@ -11,6 +11,7 @@ MODE="${1:-}"
 }
 
 : "${YC_SERVICE_ACCOUNT_ID:?Не задан YC_SERVICE_ACCOUNT_ID}"
+: "${YC_TERRAFORM_SERVICE_ACCOUNT_ID:?Не задан YC_TERRAFORM_SERVICE_ACCOUNT_ID}"
 : "${YC_CLOUD_ID:?Не задан YC_CLOUD_ID}"
 : "${YC_FOLDER_ID:?Не задан YC_FOLDER_ID}"
 : "${YC_ZONE:?Не задан YC_ZONE}"
@@ -30,9 +31,10 @@ PLAN_FILE="$GENERATED/main.tfplan"
 
 cleanup() {
   rm -f "$BACKEND_CONFIG"
-  unset IAM_TOKEN JWT TOKEN_RESPONSE
+  unset JENKINS_IAM_TOKEN TERRAFORM_IAM_TOKEN
+  unset JWT TOKEN_RESPONSE TERRAFORM_TOKEN_RESPONSE
   unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
-  unset YC_TOKEN
+  unset YC_TOKEN TF_VAR_terraform_service_account_id
 }
 trap cleanup EXIT
 
@@ -127,6 +129,8 @@ echo "State key:      $MAIN_STATE_KEY"
 echo
 echo "===== ОБМЕН KUBERNETES JWT НА IAM TOKEN YANDEX CLOUD ====="
 
+echo "===== 1. ОБМЕН KUBERNETES JWT НА IAM TOKEN JENKINS SA ====="
+
 JWT="$(cat "$TOKEN_FILE")"
 
 TOKEN_RESPONSE="$(
@@ -140,11 +144,35 @@ TOKEN_RESPONSE="$(
     --data-urlencode "subject_token_type=urn:ietf:params:oauth:token-type:id_token"
 )"
 
-IAM_TOKEN="$(jq -er '.access_token' <<< "$TOKEN_RESPONSE")"
+JENKINS_IAM_TOKEN="$(jq -er '.access_token' <<< "$TOKEN_RESPONSE")"
 
 unset JWT TOKEN_RESPONSE
 
-[[ -n "$IAM_TOKEN" ]] || fail "Yandex Cloud вернул пустой IAM token."
+[[ -n "$JENKINS_IAM_TOKEN" ]] || fail "Не удалось получить IAM token Jenkins SA."
+
+echo "IAM token Jenkins SA получен."
+
+echo
+echo "===== 2. ПОЛУЧЕНИЕ IAM TOKEN TERRAFORM SERVICE ACCOUNT ====="
+
+TERRAFORM_TOKEN_RESPONSE="$(
+  curl -fsS --retry 2 \
+    -X POST "https://iam.api.cloud.yandex.net/iam/v1/tokens:createForServiceAccount" \
+    -H "Authorization: Bearer $JENKINS_IAM_TOKEN" \
+    -H "Content-Type: application/json" \
+    --data "$(jq -cn \
+      --arg service_account_id "$YC_TERRAFORM_SERVICE_ACCOUNT_ID" \
+      '{serviceAccountId: $service_account_id}')"
+)"
+
+TERRAFORM_IAM_TOKEN="$(jq -er '.iamToken' <<< "$TERRAFORM_TOKEN_RESPONSE")"
+
+unset JENKINS_IAM_TOKEN TERRAFORM_TOKEN_RESPONSE
+
+[[ -n "$TERRAFORM_IAM_TOKEN" ]] \
+  || fail "Не удалось получить IAM token Terraform Service Account."
+
+echo "IAM token Terraform SA получен."
 
 create_ephemeral_key() {
   local policy="$1"
@@ -153,7 +181,7 @@ create_ephemeral_key() {
 
   payload="$(
     jq -cn \
-      --arg subject "$YC_SERVICE_ACCOUNT_ID" \
+      --arg subject "$YC_TERRAFORM_SERVICE_ACCOUNT_ID" \
       --arg session "$session" \
       --arg policy "$policy" \
       --arg duration "3600s" \
@@ -167,12 +195,13 @@ create_ephemeral_key() {
 
   curl -fsS --retry 2 \
     -X POST "https://iam.api.cloud.yandex.net/iam/aws-compatibility/v1/ephemeralAccessKeys" \
-    -H "Authorization: Bearer $IAM_TOKEN" \
+    -H "Authorization: Bearer $TERRAFORM_IAM_TOKEN" \
     -H "Content-Type: application/json" \
     --data "$payload"
 }
 
-export YC_TOKEN="$IAM_TOKEN"
+export YC_TOKEN="$TERRAFORM_IAM_TOKEN"
+export TF_VAR_terraform_service_account_id="$YC_TERRAFORM_SERVICE_ACCOUNT_ID"
 export YC_CLOUD_ID YC_FOLDER_ID
 export AWS_EC2_METADATA_DISABLED=true
 export AWS_DEFAULT_REGION="$YC_REGION"

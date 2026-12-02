@@ -1,3 +1,17 @@
+module "jenkins_identity" {
+  source = "./modules/jenkins-identity"
+
+  cloud_id                     = var.cloud_id
+  project_folder_id            = var.folder_id
+  terraform_service_account_id = var.terraform_service_account_id
+
+  identity_folder_name        = var.jenkins_identity.identity_folder_name
+  identity_folder_description = var.jenkins_identity.identity_folder_description
+  service_account_name        = var.jenkins_identity.service_account_name
+  service_account_description = var.jenkins_identity.service_account_description
+  labels                      = var.jenkins_identity.labels
+}
+
 module "foundation" {
   source = "./modules/foundation"
 
@@ -18,7 +32,7 @@ module "foundation" {
   csi_driver = var.foundation.csi_driver
 
   object_storage_endpoint    = var.foundation.object_storage_endpoint
-  jenkins_service_account_id = var.foundation.jenkins_service_account_id
+  jenkins_service_account_id = module.jenkins_identity.service_account_id
   main_state_bucket_name     = var.foundation.main_state_bucket_name
 
   kubernetes_oidc_issuer                  = var.foundation.kubernetes_oidc_issuer

@@ -27,3 +27,26 @@ variable "cluster" {
   description = "Параметры модуля Kubernetes Cluster."
   type        = any
 }
+
+
+variable "terraform_service_account_id" {
+  description = "Идентификатор существующего Terraform Service Account из Bootstrap."
+  type        = string
+  nullable    = false
+
+  validation {
+    condition     = length(trimspace(var.terraform_service_account_id)) > 0
+    error_message = "Необходимо передать terraform_service_account_id из Bootstrap."
+  }
+}
+
+variable "jenkins_identity" {
+  description = "Параметры Jenkins Identity."
+  type = object({
+    identity_folder_name        = string
+    identity_folder_description = string
+    service_account_name        = string
+    service_account_description = string
+    labels                      = map(string)
+  })
+}

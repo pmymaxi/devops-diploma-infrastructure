@@ -92,3 +92,19 @@ output "k8s_ycr_puller_key_metadata" {
   description = "Несекретные метаданные ключа YCR Puller."
   value       = module.foundation.k8s_ycr_puller_key_metadata
 }
+
+
+output "jenkins_identity_folder_id" {
+  description = "Идентификатор папки Jenkins Identity."
+  value       = module.jenkins_identity.folder_id
+}
+
+output "jenkins_service_account_id" {
+  description = "Идентификатор Jenkins Service Account для WIF."
+  value       = module.jenkins_identity.service_account_id
+}
+
+output "terraform_service_account_id" {
+  description = "Идентификатор Terraform Service Account."
+  value       = module.jenkins_identity.terraform_service_account_id
+}

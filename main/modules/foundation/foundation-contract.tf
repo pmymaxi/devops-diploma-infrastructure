@@ -1,7 +1,12 @@
 variable "jenkins_service_account_id" {
-  description = "Идентификатор сервисного аккаунта Jenkins. Оставить пустым до создания SA в jenkins-identity."
+  description = "Идентификатор Jenkins Service Account из модуля jenkins_identity."
   type        = string
-  default     = ""
+  nullable    = false
+
+  validation {
+    condition     = length(trimspace(var.jenkins_service_account_id)) > 0
+    error_message = "Необходимо передать идентификатор Jenkins Service Account."
+  }
 }
 
 locals {
@@ -129,6 +134,17 @@ resource "yandex_storage_bucket_iam_binding" "jenkins_main_state_writer" {
 
   bucket = var.main_state_bucket_name
   role   = "storage.editor"
+
+  members = [
+    "serviceAccount:${var.jenkins_service_account_id}"
+  ]
+}
+
+
+# Jenkins читает опубликованный JWKS только из выделенного бакета.
+resource "yandex_storage_bucket_iam_binding" "jenkins_kubernetes_jwks_reader" {
+  bucket = yandex_storage_bucket.kubernetes_jwks.bucket
+  role   = "storage.viewer"
 
   members = [
     "serviceAccount:${var.jenkins_service_account_id}"
