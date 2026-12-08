@@ -40,6 +40,13 @@ variable "terraform_service_account_id" {
   }
 }
 
+variable "enable_jenkins_wif" {
+  description = "Включает создание Kubernetes JWKS object и Jenkins Workload Identity Federation. Для первого этапа чистого развёртывания устанавливается false."
+  type        = bool
+  default     = true
+  nullable    = false
+}
+
 variable "jenkins_identity" {
   description = "Параметры Jenkins Identity."
   type = object({
@@ -49,4 +56,12 @@ variable "jenkins_identity" {
     service_account_description = string
     labels                      = map(string)
   })
+}
+
+# Включается только отдельным сценарием полного уничтожения проекта.
+variable "destroy_mode" {
+  description = "Разрешает удаление защищённых ресурсов Main."
+  type        = bool
+  default     = false
+  nullable    = false
 }

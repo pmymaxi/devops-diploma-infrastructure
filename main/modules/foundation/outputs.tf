@@ -109,7 +109,7 @@ output "kubernetes_jwks_url" {
 
 output "jenkins_wif_federation_id" {
   description = "Идентификатор OIDC-федерации для Kubernetes-агентов Jenkins."
-  value       = yandex_iam_workload_identity_oidc_federation.jenkins_kubernetes.id
+  value       = one(yandex_iam_workload_identity_oidc_federation.jenkins_kubernetes[*].id)
 }
 
 
@@ -121,5 +121,11 @@ output "jenkins_wif_external_subject_id" {
 
 output "jenkins_federated_credential_id" {
   description = "Идентификатор федеративных учётных данных Jenkins."
-  value       = yandex_iam_workload_identity_federated_credential.jenkins_kubernetes.id
+  value       = one(yandex_iam_workload_identity_federated_credential.jenkins_kubernetes[*].id)
+}
+
+
+output "jenkins_wif_enabled" {
+  description = "Показывает, включено ли создание Jenkins Workload Identity Federation."
+  value       = var.enable_jenkins_wif
 }

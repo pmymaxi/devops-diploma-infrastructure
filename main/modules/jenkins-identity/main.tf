@@ -20,9 +20,6 @@ resource "yandex_resourcemanager_folder" "jenkins_identity" {
   description = var.identity_folder_description
   labels      = local.identity_labels
 
-  lifecycle {
-    prevent_destroy = true
-  }
 }
 
 # Сервисный аккаунт инфраструктурного Jenkins pipeline.
@@ -32,9 +29,6 @@ resource "yandex_iam_service_account" "jenkins" {
   description = var.service_account_description
   labels      = local.identity_labels
 
-  lifecycle {
-    prevent_destroy = true
-  }
 }
 
 # Jenkins может создавать временные ключи в своей Identity Folder.

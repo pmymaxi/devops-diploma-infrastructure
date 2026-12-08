@@ -29,14 +29,12 @@ resource "yandex_iam_service_account_iam_member" "operator_can_create_backend_ke
 }
 
 resource "yandex_storage_bucket" "terraform_state" {
-  folder_id = var.folder_id
-  bucket    = var.bucket_name
+  folder_id     = var.folder_id
+  bucket        = var.bucket_name
+  force_destroy = var.destroy_mode
 
   # Версионирование можно включить позже, после назначения роли storage.admin
   # учётной записи, которая управляет этим бакетом. На начальном этапе Bootstrap сохраняет минимальные права
   # и сначала создаёт закрытый бакет.
 
-  lifecycle {
-    prevent_destroy = true
-  }
 }

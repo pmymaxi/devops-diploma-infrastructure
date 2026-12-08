@@ -231,8 +231,23 @@ variable "kubernetes_jenkins_service_account_name" {
 }
 
 
+variable "enable_jenkins_wif" {
+  description = "Включает публикацию JWKS и создание Jenkins Workload Identity Federation."
+  type        = bool
+  nullable    = false
+}
+
+
 variable "kubernetes_jwks_object_key" {
   description = "Ключ объекта для публикации JWKS Kubernetes OIDC."
   type        = string
+  nullable    = false
+}
+
+# Разрешение удаления бакетов и публичного IP в специальном режиме.
+variable "destroy_mode" {
+  description = "Разрешает удаление защищённых ресурсов Foundation."
+  type        = bool
+  default     = false
   nullable    = false
 }

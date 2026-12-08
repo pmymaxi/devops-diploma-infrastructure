@@ -17,6 +17,7 @@ module "foundation" {
 
   cloud_id     = var.cloud_id
   folder_id    = var.folder_id
+  destroy_mode = var.destroy_mode
   default_zone = var.foundation.default_zone
 
   resource_prefix = var.foundation.resource_prefix
@@ -40,6 +41,7 @@ module "foundation" {
   kubernetes_jenkins_namespace            = var.foundation.kubernetes_jenkins_namespace
   kubernetes_jenkins_service_account_name = var.foundation.kubernetes_jenkins_service_account_name
   kubernetes_jwks_object_key              = var.foundation.kubernetes_jwks_object_key
+  enable_jenkins_wif                      = var.enable_jenkins_wif
 }
 
 module "cluster" {

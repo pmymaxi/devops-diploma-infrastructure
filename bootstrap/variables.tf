@@ -39,3 +39,11 @@ variable "terraform_roles" {
   description = "Роли на уровне каталога, назначаемые сервисному аккаунту Terraform."
   type        = set(string)
 }
+
+
+variable "destroy_mode" {
+  description = "Временный режим полного удаления Bootstrap и его State bucket."
+  type        = bool
+  default     = false
+  nullable    = false
+}

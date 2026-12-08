@@ -29,7 +29,7 @@ locals {
 resource "yandex_storage_bucket" "foundation_contract" {
   folder_id     = var.folder_id
   bucket_prefix = "${var.resource_prefix}-foundation-contract-"
-  force_destroy = false
+  force_destroy = var.destroy_mode
 
   anonymous_access_flags {
     read        = false
@@ -37,9 +37,6 @@ resource "yandex_storage_bucket" "foundation_contract" {
     config_read = false
   }
 
-  lifecycle {
-    prevent_destroy = true
-  }
 }
 
 resource "yandex_storage_object" "foundation_contract" {
@@ -82,7 +79,7 @@ output "foundation_contract_s3_uri" {
 resource "yandex_storage_bucket" "cluster_state" {
   folder_id     = var.folder_id
   bucket_prefix = "${var.resource_prefix}-cluster-state-"
-  force_destroy = false
+  force_destroy = var.destroy_mode
 
   anonymous_access_flags {
     read        = false
@@ -90,9 +87,6 @@ resource "yandex_storage_bucket" "cluster_state" {
     config_read = false
   }
 
-  lifecycle {
-    prevent_destroy = true
-  }
 }
 
 # Jenkins получает доступ только к этому выделенному бакету состояния.
@@ -109,7 +103,7 @@ resource "yandex_storage_bucket_iam_binding" "jenkins_cluster_state_writer" {
 resource "yandex_storage_bucket" "kubernetes_jwks" {
   folder_id     = var.folder_id
   bucket_prefix = "${var.resource_prefix}-kubernetes-jwks-"
-  force_destroy = false
+  force_destroy = var.destroy_mode
 
   anonymous_access_flags {
     read        = true
@@ -117,9 +111,6 @@ resource "yandex_storage_bucket" "kubernetes_jwks" {
     config_read = false
   }
 
-  lifecycle {
-    prevent_destroy = true
-  }
 }
 
 # Jenkins получает ограниченный доступ к основному Terraform State.

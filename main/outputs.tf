@@ -108,3 +108,9 @@ output "terraform_service_account_id" {
   description = "Идентификатор Terraform Service Account."
   value       = module.jenkins_identity.terraform_service_account_id
 }
+
+
+output "jenkins_wif_enabled" {
+  description = "Показывает, включено ли создание Jenkins Workload Identity Federation."
+  value       = module.foundation.jenkins_wif_enabled
+}

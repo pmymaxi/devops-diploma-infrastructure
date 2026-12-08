@@ -8,12 +8,16 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 BOOTSTRAP_DIR="$SCRIPT_DIR"
 PERSONAL_TFVARS="$BOOTSTRAP_DIR/personal.auto.tfvars"
 PROJECT_TFVARS="$BOOTSTRAP_DIR/terraform.tfvars"
+GENERATED_DIR="$BOOTSTRAP_DIR/.generated"
+DESTROY_PLAN_FILE="$GENERATED_DIR/bootstrap-destroy.tfplan"
 
 usage() {
   cat <<'USAGE'
 Использование:
   ./terraform.sh plan [аргументы Terraform]
   ./terraform.sh apply /absolute/path/to/checked.tfplan
+  ./terraform.sh destroy-plan
+  ./terraform.sh destroy-apply
   ./terraform.sh validate
   ./terraform.sh output [аргументы Terraform]
   ./terraform.sh show [аргументы Terraform]
@@ -31,7 +35,8 @@ usage() {
 
 Bootstrap использует локальный Terraform State и не настраивает S3 backend.
 Для apply разрешён только заранее сохранённый plan по абсолютному пути.
-Команда destroy намеренно заблокирована.
+Обычный apply отклоняет планы с удалением ресурсов.
+Полное удаление доступно только через destroy-plan и destroy-apply.
 USAGE
 }
 
@@ -40,11 +45,71 @@ fail() {
   exit 1
 }
 
+
+validate_plan_file() {
+  local plan_file="$1"
+  local plan_kind="$2"
+  local json_file
+
+  json_file="$(mktemp "${TMPDIR:-/tmp}/devops-bootstrap-plan.XXXXXX.json")" \
+    || fail "Не удалось создать временный JSON-файл."
+
+  if ! terraform -chdir="$BOOTSTRAP_DIR" show -json "$plan_file" > "$json_file"; then
+    rm -f -- "$json_file"
+    fail "Не удалось прочитать Terraform plan в JSON."
+  fi
+
+  case "$plan_kind" in
+    normal)
+      if ! jq -e '
+        ([.resource_changes[]? |
+          select(
+            .mode == "managed" and
+            (.change.actions | index("delete")) != null
+          )] | length) == 0
+      ' "$json_file" >/dev/null; then
+        rm -f -- "$json_file"
+        fail "Обычный Bootstrap apply запрещён: план содержит удаление ресурсов."
+      fi
+      ;;
+    destroy)
+      if ! jq -e '
+        ([.resource_changes[]? |
+          select(
+            .mode == "managed" and
+            .change.actions == ["delete"]
+          )] | length) > 0
+        and
+        ([.resource_changes[]? |
+          select(
+            .mode == "managed" and
+            .change.actions != ["delete"] and
+            .change.actions != ["no-op"]
+          )] | length) == 0
+      ' "$json_file" >/dev/null; then
+        rm -f -- "$json_file"
+        fail "Bootstrap destroy plan отклонён: присутствуют посторонние действия."
+      fi
+      ;;
+    *)
+      rm -f -- "$json_file"
+      fail "Неизвестный тип Terraform plan."
+      ;;
+  esac
+
+  rm -f -- "$json_file"
+  printf 'Проверка Bootstrap plan (%s) пройдена.\n' "$plan_kind" >&2
+}
+
 [[ $# -ge 1 ]] || { usage; exit 2; }
 COMMAND="$1"
 shift
 
 case "$COMMAND" in
+  help|-h|--help)
+    usage
+    exit 0
+    ;;
   fmt)
     exec terraform -chdir="$BOOTSTRAP_DIR" fmt "$@"
     ;;
@@ -52,9 +117,9 @@ case "$COMMAND" in
     exec terraform version "$@"
     ;;
   destroy)
-    fail "destroy заблокирован. Для удаления Bootstrap нужен отдельный осознанный процесс."
+    fail "Используй отдельные команды destroy-plan и destroy-apply."
     ;;
-  plan|apply|validate|output|show|state|providers|import)
+  plan|apply|destroy-plan|destroy-apply|validate|output|show|state|providers|import)
     ;;
   *)
     usage
@@ -76,27 +141,32 @@ while IFS='=' read -r env_name _; do
   esac
 done < <(env)
 
-# Bootstrap is the root of trust for the remote state bucket.
-# First run: use the active yc identity.
-# Subsequent runs: impersonate the Terraform service account from local state.
-service_account_id=""
-
-if service_account_id="$(terraform -chdir="$BOOTSTRAP_DIR" output -raw terraform_service_account_id 2>/dev/null)" \
-   && [[ -n "$service_account_id" ]]; then
-
-  [[ "$service_account_id" =~ ^[a-z0-9]{20,}$ ]] \
-    || fail "Некорректный terraform_service_account_id в Bootstrap state."
-
-  token="$(yc iam create-token \
-    --impersonate-service-account-id "$service_account_id")" \
-    || fail "Не удалось получить IAM token через impersonation сервисного аккаунта Bootstrap."
-
-  printf 'Authentication: service account impersonation\n' >&2
-else
+# Для полного удаления используется активный оператор.
+# В остальных режимах сохраняется impersonation Terraform Service Account.
+if [[ "$COMMAND" == destroy-* ]]; then
   token="$(yc iam create-token)" \
-    || fail "Не удалось получить IAM token из активного профиля yc для первичной настройки Bootstrap."
+    || fail "Не удалось получить IAM token активного пользователя для удаления Bootstrap."
+  printf 'Authentication: active yc profile (Bootstrap destroy)\n' >&2
+else
+  service_account_id=""
 
-  printf 'Authentication: active yc profile (initial Bootstrap setup)\n' >&2
+  if service_account_id="$(terraform -chdir="$BOOTSTRAP_DIR" output -raw terraform_service_account_id 2>/dev/null)" \
+     && [[ -n "$service_account_id" ]]; then
+
+    [[ "$service_account_id" =~ ^[a-z0-9]{20,}$ ]] \
+      || fail "Некорректный terraform_service_account_id в Bootstrap state."
+
+    token="$(yc iam create-token \
+      --impersonate-service-account-id "$service_account_id")" \
+      || fail "Не удалось получить IAM token через impersonation сервисного аккаунта Bootstrap."
+
+    printf 'Authentication: service account impersonation\n' >&2
+  else
+    token="$(yc iam create-token)" \
+      || fail "Не удалось получить IAM token из активного профиля yc."
+
+    printf 'Authentication: active yc profile (initial Bootstrap setup)\n' >&2
+  fi
 fi
 
 [[ -n "$token" ]] || fail "Yandex Cloud вернул пустой IAM token."
@@ -122,8 +192,58 @@ case "$COMMAND" in
     [[ -f "$1" ]] \
       || fail "Plan-файл не найден: $1"
 
+    validate_plan_file "$1" normal
+
     terraform -chdir="$BOOTSTRAP_DIR" apply "$1"
     ;;
+  destroy-plan)
+    [[ $# -eq 0 ]] || fail "destroy-plan не принимает дополнительные аргументы."
+
+    mkdir -p "$GENERATED_DIR"
+    chmod 700 "$GENERATED_DIR"
+    rm -f -- "$DESTROY_PLAN_FILE"
+
+    printf '%s\n' 'Создание специального плана удаления Bootstrap...' >&2
+
+    if ! terraform -chdir="$BOOTSTRAP_DIR" plan \
+      -destroy \
+      -var="destroy_mode=true" \
+      -input=false \
+      -out="$DESTROY_PLAN_FILE"; then
+      rm -f -- "$DESTROY_PLAN_FILE"
+      fail "Не удалось построить Bootstrap destroy plan."
+    fi
+
+    validate_plan_file "$DESTROY_PLAN_FILE" destroy
+
+    printf '\n%s\n' '===== ПЛАН УДАЛЕНИЯ BOOTSTRAP =====' >&2
+    terraform -chdir="$BOOTSTRAP_DIR" show -no-color "$DESTROY_PLAN_FILE"
+
+    printf '\nПлан удаления сохранён: %s\n' "$DESTROY_PLAN_FILE" >&2
+    ;;
+
+  destroy-apply)
+    [[ $# -eq 0 ]] || fail "destroy-apply не принимает дополнительные аргументы."
+    [[ -s "$DESTROY_PLAN_FILE" ]] \
+      || fail "Destroy plan не найден. Сначала выполни destroy-plan."
+
+    validate_plan_file "$DESTROY_PLAN_FILE" destroy
+
+    printf '%s\n' 'Применение проверенного плана удаления Bootstrap...' >&2
+
+    APPLY_RC=0
+    if terraform -chdir="$BOOTSTRAP_DIR" apply \
+      -input=false \
+      "$DESTROY_PLAN_FILE"; then
+      APPLY_RC=0
+    else
+      APPLY_RC=$?
+    fi
+
+    rm -f -- "$DESTROY_PLAN_FILE"
+    [[ "$APPLY_RC" -eq 0 ]] || exit "$APPLY_RC"
+    ;;
+
   import)
     [[ $# -eq 2 ]] \
       || fail "Для import укажи ADDRESS и IMPORT_ID."
