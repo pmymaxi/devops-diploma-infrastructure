@@ -12,6 +12,7 @@ MODE="${1:-}"
 
 : "${YC_SERVICE_ACCOUNT_ID:?Не задан YC_SERVICE_ACCOUNT_ID}"
 : "${YC_TERRAFORM_SERVICE_ACCOUNT_ID:?Не задан YC_TERRAFORM_SERVICE_ACCOUNT_ID}"
+: "${YC_JENKINS_IDENTITY_FOLDER_ID:?Не задан YC_JENKINS_IDENTITY_FOLDER_ID}"
 : "${YC_CLOUD_ID:?Не задан YC_CLOUD_ID}"
 : "${YC_FOLDER_ID:?Не задан YC_FOLDER_ID}"
 : "${YC_ZONE:?Не задан YC_ZONE}"
@@ -28,19 +29,47 @@ TOKEN_FILE="/var/run/secrets/tokens/token"
 GENERATED="$MAIN_DIR/.generated"
 BACKEND_CONFIG="$(mktemp /tmp/jenkins-main-backend.XXXXXX.hcl)"
 PLAN_FILE="$GENERATED/main.tfplan"
+PLAN_JSON_FILE="$GENERATED/main.tfplan.json"
 
 cleanup() {
-  rm -f "$BACKEND_CONFIG"
+  rm -f "$BACKEND_CONFIG" "$PLAN_JSON_FILE"
   unset JENKINS_IAM_TOKEN TERRAFORM_IAM_TOKEN
   unset JWT TOKEN_RESPONSE TERRAFORM_TOKEN_RESPONSE
   unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
   unset YC_TOKEN TF_VAR_terraform_service_account_id
+  unset TF_VAR_jenkins_identity_folder_id
 }
 trap cleanup EXIT
 
 fail() {
   echo "ERROR: $1" >&2
   exit 1
+}
+
+# Проверяем сохранённый Plan и блокируем любые удаления и замены ресурсов.
+validate_saved_plan() {
+  [[ -s "$PLAN_FILE" ]] || fail "Сохранённый Main Terraform plan не найден."
+
+  terraform -chdir="$MAIN_DIR" show -json "$PLAN_FILE" > "$PLAN_JSON_FILE" \
+    || fail "Не удалось получить JSON-представление Terraform Plan."
+
+  chmod 600 "$PLAN_JSON_FILE"
+
+  if jq -e \
+    '[.resource_changes[]? | select((.change.actions // []) | index("delete"))] | length == 0' \
+    "$PLAN_JSON_FILE" >/dev/null; then
+    echo "Plan Guard: удалений и замен ресурсов не обнаружено."
+    return 0
+  fi
+
+  echo "ОШИБКА: Plan содержит удаление или замену ресурсов:" >&2
+  jq -r \
+    '.resource_changes[]?
+     | select((.change.actions // []) | index("delete"))
+     | "  - \(.address): \(.change.actions | join(" -> "))"' \
+    "$PLAN_JSON_FILE" >&2
+
+  fail "Terraform Apply заблокирован Plan Guard."
 }
 
 echo "===== ПРОВЕРКА ВХОДНЫХ ПАРАМЕТРОВ ====="
@@ -59,6 +88,9 @@ echo "===== ПРОВЕРКА ВХОДНЫХ ПАРАМЕТРОВ ====="
 
 [[ "$YC_OBJECT_STORAGE_ENDPOINT" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?$ ]] \
   || fail "Некорректный Object Storage endpoint."
+
+[[ "$YC_JENKINS_IDENTITY_FOLDER_ID" =~ ^[a-z0-9]{20,}$ ]] \
+  || fail "Некорректный YC_JENKINS_IDENTITY_FOLDER_ID."
 
 mkdir -p "$GENERATED"
 chmod 700 "$GENERATED"
@@ -202,6 +234,7 @@ create_ephemeral_key() {
 
 export YC_TOKEN="$TERRAFORM_IAM_TOKEN"
 export TF_VAR_terraform_service_account_id="$YC_TERRAFORM_SERVICE_ACCOUNT_ID"
+export TF_VAR_jenkins_identity_folder_id="$YC_JENKINS_IDENTITY_FOLDER_ID"
 export YC_CLOUD_ID YC_FOLDER_ID
 export AWS_EC2_METADATA_DISABLED=true
 export AWS_DEFAULT_REGION="$YC_REGION"
@@ -279,10 +312,15 @@ echo
 echo "===== TERRAFORM $MODE ====="
 
 if [[ "$MODE" == "plan" ]]; then
+  # Не допускаем использование устаревшего Plan, если новая генерация завершится ошибкой.
+  rm -f "$PLAN_FILE" "$PLAN_JSON_FILE"
+
   terraform -chdir="$MAIN_DIR" plan \
     -input=false \
     -lock-timeout=5m \
     -out="$PLAN_FILE"
+
+  validate_saved_plan
 
   echo
   echo "===== ПОЛНЫЙ ПЛАН TERRAFORM ====="
@@ -297,6 +335,9 @@ if [[ "$MODE" == "plan" ]]; then
 
 else
   [[ -s "$PLAN_FILE" ]] || fail "Сохранённый Main Terraform plan не найден."
+
+  # Повторная проверка непосредственно перед Apply.
+  validate_saved_plan
 
   terraform -chdir="$MAIN_DIR" apply \
     -input=false \
