@@ -141,33 +141,65 @@ while IFS='=' read -r env_name _; do
   esac
 done < <(env)
 
-# Для полного удаления используется активный оператор.
-# В остальных режимах сохраняется impersonation Terraform Service Account.
+# Удаление Bootstrap всегда выполняется оператором: Terraform SA и его права удаляются.
+# Для обычных операций доступен явный выбор авторизации:
+#   auto            — Terraform SA при наличии Bootstrap State, иначе активный оператор;
+#   operator        — активный профиль yc (создание каталога и выдача IAM-прав);
+#   service-account — принудительная impersonation Terraform SA.
 if [[ "$COMMAND" == destroy-* ]]; then
-  token="$(yc iam create-token)" \
-    || fail "Не удалось получить IAM token активного пользователя для удаления Bootstrap."
-  printf 'Authentication: active yc profile (Bootstrap destroy)\n' >&2
+  BOOTSTRAP_AUTH_MODE="operator"
 else
-  service_account_id=""
-
-  if service_account_id="$(terraform -chdir="$BOOTSTRAP_DIR" output -raw terraform_service_account_id 2>/dev/null)" \
-     && [[ -n "$service_account_id" ]]; then
-
-    [[ "$service_account_id" =~ ^[a-z0-9]{20,}$ ]] \
-      || fail "Некорректный terraform_service_account_id в Bootstrap state."
-
-    token="$(yc iam create-token \
-      --impersonate-service-account-id "$service_account_id")" \
-      || fail "Не удалось получить IAM token через impersonation сервисного аккаунта Bootstrap."
-
-    printf 'Authentication: service account impersonation\n' >&2
-  else
-    token="$(yc iam create-token)" \
-      || fail "Не удалось получить IAM token из активного профиля yc."
-
-    printf 'Authentication: active yc profile (initial Bootstrap setup)\n' >&2
-  fi
+  BOOTSTRAP_AUTH_MODE="${BOOTSTRAP_AUTH:-auto}"
 fi
+
+case "$BOOTSTRAP_AUTH_MODE" in
+  operator)
+    token="$(yc iam create-token)" \
+      || fail "Не удалось получить IAM token активного профиля yc."
+    printf 'Authentication: active yc profile (operator mode)\n' >&2
+    ;;
+
+  auto|service-account)
+    # Читаем outputs в JSON: при пустом State команда output -raw
+    # может вернуть предупреждение в stdout с успешным кодом завершения.
+    outputs_json="{}"
+
+    if outputs_json="$(terraform -chdir="$BOOTSTRAP_DIR" output -json 2>/dev/null)"; then
+      jq -e 'type == "object"' <<<"$outputs_json" >/dev/null \
+        || fail "Terraform output -json вернул некорректный JSON."
+    else
+      outputs_json="{}"
+    fi
+
+    if jq -e 'has("terraform_service_account_id")' <<<"$outputs_json" >/dev/null; then
+      service_account_id="$(jq -er '
+        .terraform_service_account_id.value
+        | select(type == "string" and length > 0)
+      ' <<<"$outputs_json")" \
+        || fail "Некорректный terraform_service_account_id в Bootstrap outputs."
+
+      [[ "$service_account_id" =~ ^[a-z0-9]{20,}$ ]] \
+        || fail "Некорректный terraform_service_account_id в Bootstrap state."
+
+      token="$(yc iam create-token \
+        --impersonate-service-account-id "$service_account_id")" \
+        || fail "Не удалось получить IAM token через impersonation сервисного аккаунта Bootstrap."
+
+      printf 'Authentication: service account impersonation\n' >&2
+    else
+      [[ "$BOOTSTRAP_AUTH_MODE" != "service-account" ]] \
+        || fail "Bootstrap State не содержит Terraform Service Account для impersonation."
+
+      token="$(yc iam create-token)" \
+        || fail "Не удалось получить IAM token из активного профиля yc."
+      printf 'Authentication: active yc profile (initial Bootstrap setup)\n' >&2
+    fi
+    ;;
+
+  *)
+    fail "Неизвестный BOOTSTRAP_AUTH='$BOOTSTRAP_AUTH_MODE'. Допустимо: auto, operator, service-account."
+    ;;
+esac
 
 [[ -n "$token" ]] || fail "Yandex Cloud вернул пустой IAM token."
 

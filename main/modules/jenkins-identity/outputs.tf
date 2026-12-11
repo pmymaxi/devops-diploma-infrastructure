@@ -1,6 +1,6 @@
 output "folder_id" {
   description = "Идентификатор отдельной папки Jenkins Identity."
-  value       = yandex_resourcemanager_folder.jenkins_identity.id
+  value       = var.identity_folder_id
 }
 
 output "service_account_id" {

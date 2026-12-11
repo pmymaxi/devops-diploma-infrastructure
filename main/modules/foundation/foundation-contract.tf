@@ -46,10 +46,10 @@ resource "yandex_storage_object" "foundation_contract" {
   content_type = "application/json"
 }
 
-# Назначается после появления Jenkins Service Account.
-# На первом этапе переменная пустая и IAM binding не создаётся.
+# Jenkins Service Account создаётся модулем jenkins_identity.
+# Количество привязок фиксировано, ID может быть неизвестен до apply.
 resource "yandex_storage_bucket_iam_binding" "jenkins_foundation_contract_reader" {
-  count = var.jenkins_service_account_id == "" ? 0 : 1
+  count = 1
 
   bucket = yandex_storage_bucket.foundation_contract.bucket
   role   = "storage.viewer"
@@ -91,7 +91,7 @@ resource "yandex_storage_bucket" "cluster_state" {
 
 # Jenkins получает доступ только к этому выделенному бакету состояния.
 resource "yandex_storage_bucket_iam_binding" "jenkins_cluster_state_writer" {
-  count = var.jenkins_service_account_id == "" ? 0 : 1
+  count = 1
 
   bucket  = yandex_storage_bucket.cluster_state.bucket
   role    = "storage.editor"
@@ -121,7 +121,7 @@ variable "main_state_bucket_name" {
 
 # Jenkins получает доступ к State Main и файлу блокировки Terraform.
 resource "yandex_storage_bucket_iam_binding" "jenkins_main_state_writer" {
-  count = var.jenkins_service_account_id == "" ? 0 : 1
+  count = 1
 
   bucket = var.main_state_bucket_name
   role   = "storage.editor"

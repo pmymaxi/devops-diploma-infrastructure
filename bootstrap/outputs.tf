@@ -12,3 +12,8 @@ output "state_bucket_name" {
   description = "Имя закрытого бакета Object Storage для удалённого хранения Terraform State."
   value       = yandex_storage_bucket.terraform_state.bucket
 }
+
+output "jenkins_identity_folder_id" {
+  description = "Идентификатор отдельного каталога Jenkins Identity."
+  value       = yandex_resourcemanager_folder.jenkins_identity.id
+}

@@ -47,11 +47,18 @@ variable "enable_jenkins_wif" {
   nullable    = false
 }
 
+# ID каталога создаётся привилегированным Bootstrap и передаётся runner-ом.
+# Пустое значение позволяет выполнить локальный terraform validate без удалённого State.
+variable "jenkins_identity_folder_id" {
+  description = "Идентификатор каталога Jenkins Identity из Bootstrap State."
+  type        = string
+  default     = ""
+  nullable    = false
+}
+
 variable "jenkins_identity" {
-  description = "Параметры Jenkins Identity."
+  description = "Параметры Jenkins Service Account."
   type = object({
-    identity_folder_name        = string
-    identity_folder_description = string
     service_account_name        = string
     service_account_description = string
     labels                      = map(string)

@@ -17,7 +17,7 @@ BACKEND_CONFIG=""
 cleanup() {
   local exit_code=$?
   [[ -z "$BACKEND_CONFIG" ]] || rm -f -- "$BACKEND_CONFIG"
-  unset YC_TOKEN TF_VAR_terraform_service_account_id
+  unset YC_TOKEN TF_VAR_terraform_service_account_id TF_VAR_jenkins_identity_folder_id
   unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
   unset OPERATOR_IAM_TOKEN TERRAFORM_IAM_TOKEN TF_SA_ID
   unset STATE_POLICY STATE_KEY_RESPONSE PAYLOAD
@@ -131,9 +131,31 @@ case "$MODE" in
     ;;
   validate)
     command -v terraform >/dev/null 2>&1 || fail "Не найдена команда terraform."
-    terraform -chdir="$MAIN_DIR" init -backend=false -input=false
-    terraform -chdir="$MAIN_DIR" validate "$@"
-    exit 0
+
+    # Изолируем validate от сохранённой конфигурации S3 backend.
+    VALIDATE_DATA_DIR="$(mktemp -d "${TMPDIR:-/tmp}/devops-main-validate.XXXXXX")" \
+      || fail "Не удалось создать временный каталог Terraform validate."
+
+    chmod 700 "$VALIDATE_DATA_DIR"
+
+    VALIDATE_RC=0
+
+    if TF_DATA_DIR="$VALIDATE_DATA_DIR" terraform -chdir="$MAIN_DIR" init \
+      -backend=false -input=false; then
+
+      if TF_DATA_DIR="$VALIDATE_DATA_DIR" terraform -chdir="$MAIN_DIR" validate "$@"; then
+        VALIDATE_RC=0
+      else
+        VALIDATE_RC=$?
+      fi
+    else
+      VALIDATE_RC=$?
+    fi
+
+    # Удаляем только временные данные локальной проверки.
+    rm -rf -- "$VALIDATE_DATA_DIR"
+
+    exit "$VALIDATE_RC"
     ;;
   destroy)
     fail "destroy заблокирован. Используй отдельный проверенный сценарий удаления инфраструктуры."
@@ -198,9 +220,13 @@ TF_SA_ID="$("$BOOTSTRAP_RUNNER" output -raw terraform_service_account_id)" \
   || fail "Не удалось получить terraform_service_account_id из Bootstrap State."
 BOOTSTRAP_BUCKET="$("$BOOTSTRAP_RUNNER" output -raw state_bucket_name)" \
   || fail "Не удалось получить state_bucket_name из Bootstrap State."
+JENKINS_IDENTITY_FOLDER_ID="$("$BOOTSTRAP_RUNNER" output -raw jenkins_identity_folder_id)" \
+  || fail "Не удалось получить jenkins_identity_folder_id из Bootstrap State. Сначала примени Bootstrap."
 
 [[ "$TF_SA_ID" =~ ^[a-z0-9]{20,}$ ]] \
   || fail "Bootstrap вернул некорректный Terraform Service Account ID."
+[[ "$JENKINS_IDENTITY_FOLDER_ID" =~ ^[a-z0-9]{20,}$ ]] \
+  || fail "Bootstrap вернул некорректный Jenkins Identity Folder ID."
 [[ "$BOOTSTRAP_BUCKET" == "$STATE_BUCKET" ]] \
   || fail "Bucket в Main backend.hcl не совпадает с state_bucket_name из Bootstrap State."
 
@@ -221,6 +247,7 @@ TERRAFORM_IAM_TOKEN="$(yc iam create-token --impersonate-service-account-id "$TF
 
 export YC_TOKEN="$TERRAFORM_IAM_TOKEN"
 export TF_VAR_terraform_service_account_id="$TF_SA_ID"
+export TF_VAR_jenkins_identity_folder_id="$JENKINS_IDENTITY_FOLDER_ID"
 export AWS_EC2_METADATA_DISABLED=true
 export AWS_DEFAULT_REGION="$STATE_REGION"
 export AWS_MAX_ATTEMPTS=3

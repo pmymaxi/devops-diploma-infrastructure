@@ -40,6 +40,24 @@ variable "terraform_roles" {
   type        = set(string)
 }
 
+variable "jenkins_identity_folder_name" {
+  description = "Имя отдельного каталога Jenkins Identity."
+  type        = string
+  nullable    = false
+}
+
+variable "jenkins_identity_folder_description" {
+  description = "Описание отдельного каталога Jenkins Identity."
+  type        = string
+  nullable    = false
+}
+
+variable "jenkins_identity_folder_labels" {
+  description = "Метки отдельного каталога Jenkins Identity."
+  type        = map(string)
+  default     = {}
+}
+
 
 variable "destroy_mode" {
   description = "Временный режим полного удаления Bootstrap и его State bucket."

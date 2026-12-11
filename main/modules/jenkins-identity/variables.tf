@@ -1,9 +1,3 @@
-variable "cloud_id" {
-  description = "Идентификатор облака Yandex Cloud."
-  type        = string
-  nullable    = false
-}
-
 variable "project_folder_id" {
   description = "Идентификатор основной папки проекта."
   type        = string
@@ -16,14 +10,8 @@ variable "terraform_service_account_id" {
   nullable    = false
 }
 
-variable "identity_folder_name" {
-  description = "Имя отдельной папки Jenkins Identity."
-  type        = string
-  nullable    = false
-}
-
-variable "identity_folder_description" {
-  description = "Описание папки Jenkins Identity."
+variable "identity_folder_id" {
+  description = "Идентификатор заранее созданного каталога Jenkins Identity из Bootstrap."
   type        = string
   nullable    = false
 }

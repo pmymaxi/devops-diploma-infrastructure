@@ -38,3 +38,25 @@ resource "yandex_storage_bucket" "terraform_state" {
   # и сначала создаёт закрытый бакет.
 
 }
+
+# Отдельный каталог для Jenkins Identity создаётся привилегированным Bootstrap.
+resource "yandex_resourcemanager_folder" "jenkins_identity" {
+  cloud_id    = var.cloud_id
+  name        = var.jenkins_identity_folder_name
+  description = var.jenkins_identity_folder_description
+  labels      = var.jenkins_identity_folder_labels
+}
+
+# Terraform SA управляет IAM-политикой только отдельного каталога Jenkins Identity.
+resource "yandex_resourcemanager_folder_iam_member" "terraform_identity_folder_admin" {
+  folder_id = yandex_resourcemanager_folder.jenkins_identity.id
+  role      = "resource-manager.admin"
+  member    = "serviceAccount:${yandex_iam_service_account.terraform.id}"
+}
+
+# Terraform SA создаёт и настраивает Jenkins Service Account в Identity Folder.
+resource "yandex_resourcemanager_folder_iam_member" "terraform_identity_folder_sa_admin" {
+  folder_id = yandex_resourcemanager_folder.jenkins_identity.id
+  role      = "iam.serviceAccounts.admin"
+  member    = "serviceAccount:${yandex_iam_service_account.terraform.id}"
+}

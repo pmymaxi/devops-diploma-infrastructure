@@ -1,12 +1,10 @@
 module "jenkins_identity" {
   source = "./modules/jenkins-identity"
 
-  cloud_id                     = var.cloud_id
+  identity_folder_id           = var.jenkins_identity_folder_id
   project_folder_id            = var.folder_id
   terraform_service_account_id = var.terraform_service_account_id
 
-  identity_folder_name        = var.jenkins_identity.identity_folder_name
-  identity_folder_description = var.jenkins_identity.identity_folder_description
   service_account_name        = var.jenkins_identity.service_account_name
   service_account_description = var.jenkins_identity.service_account_description
   labels                      = var.jenkins_identity.labels
@@ -14,6 +12,9 @@ module "jenkins_identity" {
 
 module "foundation" {
   source = "./modules/foundation"
+
+  # Сначала удаляются ресурсы Foundation, затем полномочия Jenkins.
+  depends_on = [module.jenkins_identity]
 
   cloud_id     = var.cloud_id
   folder_id    = var.folder_id
