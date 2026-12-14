@@ -118,6 +118,11 @@ USAGE
 MODE="$1"
 shift
 
+if [[ "$MODE" == "destroy-apply" && "${CONFIRM_DESTROY:-}" != "destroy-devops-diploma" ]]; then
+  echo "ОТКАЗ: Main Destroy требует CONFIRM_DESTROY=destroy-devops-diploma." >&2
+  exit 2
+fi
+
 case "$MODE" in
   help|-h|--help)
     usage

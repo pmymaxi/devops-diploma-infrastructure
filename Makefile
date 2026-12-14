@@ -10,7 +10,6 @@ SHELL := /bin/bash
 INFRA_DIR := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 WORKSPACE_DIR := $(abspath $(INFRA_DIR)/..)
 K8S_DIR ?= $(WORKSPACE_DIR)/devops-diploma-kubernetes
-APP_DIR ?= $(WORKSPACE_DIR)/devops-demo-app
 ANSIBLE_DIR := $(K8S_DIR)/ansible
 KUBESPRAY_DIR := $(K8S_DIR)/kubespray
 
@@ -27,13 +26,17 @@ DESTROY_RUN_ID := $(shell date +%Y%m%d-%H%M%S)
 DESTROY_BACKUP_DIR ?= $(HOME)/.local/state/devops-diploma/backups/$(DESTROY_RUN_ID)
 BOOTSTRAP_DESTROY_PREP_PLAN := $(BOOTSTRAP_DIR)/.generated/bootstrap-destroy-prep.tfplan
 DESTROY_MANIFEST := $(DESTROY_BACKUP_DIR)/manifest.json
+DESTROY_RESUME_MANIFEST := $(DESTROY_BACKUP_DIR)/resume-manifest.json
+DESTROY_CLOUD_CLEANUP := $(INFRA_DIR)/scripts/destroy-cloud-cleanup.sh
 
 KUBESPRAY_VENV ?= $(HOME)/.venvs/devops-diploma-kubespray-v2.32.0
 KUBECONFIG ?= $(HOME)/.kube/devops-diploma-selfhosted.yaml
 SSH_PRIVATE_KEY_PATH ?= $(HOME)/.ssh/id_ed25519_k8s_nodes
 KUBE_API_LOCAL_PORT ?= 16444
 WIF_ENABLED ?= false
-DEMO_APP_IMAGE_TAG ?=
+CONFIRM_DESTROY ?=
+export CONFIRM_DESTROY
+.PHONY: destroy-confirm
 
 INVENTORY_FILE := $(ANSIBLE_DIR)/inventory/yandex/inventory.ini
 
@@ -53,10 +56,13 @@ export TF_MAIN_RUNNER := $(MAIN_RUNNER)
         infrastructure infrastructure-plan infrastructure-apply \
         inventory prepare-nat kubespray kubeconfig jwks wif \
         namespaces csi traefik ipvs monitoring jenkins-wif jenkins platform \
-        application application-input-check verify deploy-infrastructure deploy-kubernetes \
+        verify deploy-infrastructure deploy-kubernetes \
         deploy-platform deploy deploy-existing status \
         destroy destroy-preflight destroy-backup destroy-kubernetes \
-        destroy-main destroy-bootstrap destroy-verify
+        destroy-main destroy-bootstrap destroy-verify destroy-cloud-prerequisites \
+        destroy-main-resume-check destroy-main-resume-backup destroy-main-resume-plan \
+        destroy-main-resume-sa-plan \
+        destroy-main-resume-apply destroy-bootstrap-resume destroy-verify-resume
 
 help: ## Показать доступные команды
 	@printf '%s\n' \
@@ -81,7 +87,7 @@ help: ## Показать доступные команды
 	  '  make jwks                    Получить и проверить Kubernetes JWKS' \
 	  '  make wif                     Включить Jenkins WIF в Terraform Main' \
 	  '' \
-	  'Платформа и приложение:' \
+	  'Платформа и проверки:' \
 	  '  make namespaces               Подготовить namespaces' \
 	  '  make csi                      Установить Yandex Cloud CSI Driver' \
 	  '  make traefik                  Установить Traefik и IngressClass' \
@@ -90,8 +96,8 @@ help: ## Показать доступные команды
 	  '  make jenkins-wif              Настроить WIF ServiceAccount и Secret Jenkins' \
 	  '  make jenkins                  Установить Jenkins' \
 	  '  make platform                 Установить всю Kubernetes-платформу' \
-	  '  make application              Развернуть Demo App (нужен опубликованный image tag)' \
-	  '  make verify                   Проверить компоненты после Deploy' \
+	  '  make verify-platform          Проверить платформу без Demo App' \
+          '  make verify                   Проверить Demo App после Jenkins Pipeline' \
 	  '' \
 	  'Составные сценарии:' \
 	  '  make deploy-infrastructure    Bootstrap + Terraform Main + inventory' \
@@ -104,18 +110,16 @@ help: ## Показать доступные команды
 	  '' \
 	  'Переменные:' \
 	  '  WIF_ENABLED=false             Только для первичного пустого Main State' \
-	  '  DEMO_APP_IMAGE_TAG=main-...   Тег уже опубликованного образа Demo App' \
 	  '  KUBECONFIG=...                Путь к kubeconfig (по умолчанию ~/.kube/devops-diploma-selfhosted.yaml)'
 
 check-layout: ## Внутренняя проверка структуры проекта
 	@test -d "$(K8S_DIR)/.git" || git -C "$(K8S_DIR)" rev-parse --git-dir >/dev/null 2>&1 || { echo "ОШИБКА: не найден Git-репозиторий $(K8S_DIR)" >&2; exit 1; }
-	@test -d "$(APP_DIR)/.git" || git -C "$(APP_DIR)" rev-parse --git-dir >/dev/null 2>&1 || { echo "ОШИБКА: не найден Git-репозиторий $(APP_DIR)" >&2; exit 1; }
 	@test -x "$(BOOTSTRAP_RUNNER)" || { echo "ОШИБКА: не найден Bootstrap runner" >&2; exit 1; }
 	@test -x "$(MAIN_RUNNER)" || { echo "ОШИБКА: не найден Main runner" >&2; exit 1; }
 	@test -f "$(KUBESPRAY_DIR)/cluster.yml" || { echo "ОШИБКА: не найден Kubespray submodule; выполни git submodule update --init --recursive" >&2; exit 1; }
 	@test -f "$(ANSIBLE_DIR)/scripts/deploy-preflight.sh" || { echo "ОШИБКА: не найден deploy-preflight.sh" >&2; exit 1; }
 	@test -f "$(ANSIBLE_DIR)/scripts/generate-kubespray-inventory.sh" || { echo "ОШИБКА: не найден генератор inventory" >&2; exit 1; }
-	@echo "Структура трёх репозиториев проверена."
+	@echo "Структура инфраструктурного и Kubernetes-репозиториев проверена."
 
 preflight: preflight-local ## Короткое имя локального preflight
 
@@ -137,15 +141,14 @@ preflight-local: check-layout ## Проверить локальные инст�
 	helm version --short
 	git -C "$(INFRA_DIR)" diff --check
 	git -C "$(K8S_DIR)" diff --check
-	git -C "$(APP_DIR)" diff --check
 	@echo "Локальный preflight завершён успешно. Terraform Apply не выполнялся."
 
 bootstrap-plan: preflight-local ## Построить Terraform Bootstrap plan
-	"$(BOOTSTRAP_RUNNER)" plan -out="$(BOOTSTRAP_PLAN)"
+	BOOTSTRAP_AUTH=operator "$(BOOTSTRAP_RUNNER)" plan -out="$(BOOTSTRAP_PLAN)"
 
 bootstrap-apply: ## Применить ранее сохранённый Bootstrap plan
 	@test -s "$(BOOTSTRAP_PLAN)" || { echo "ОШИБКА: сначала выполни make bootstrap-plan" >&2; exit 1; }
-	"$(BOOTSTRAP_RUNNER)" apply "$(BOOTSTRAP_PLAN)"
+	BOOTSTRAP_AUTH=operator "$(BOOTSTRAP_RUNNER)" apply "$(BOOTSTRAP_PLAN)"
 
 bootstrap: bootstrap-plan bootstrap-apply ## Выполнить Bootstrap plan + apply
 
@@ -249,14 +252,6 @@ jenkins: jenkins-wif ## Установить Jenkins, PVC и Ingress
 
 platform: namespaces csi traefik ipvs monitoring jenkins ## Установить всю Kubernetes-платформу
 
-application-input-check: ## Проверить тег опубликованного образа до полного Deploy
-	@test -n "$(DEMO_APP_IMAGE_TAG)" || { echo "ОШИБКА: для полного Deploy укажи опубликованный образ через DEMO_APP_IMAGE_TAG." >&2; exit 2; }
-	printf '%s' "$(DEMO_APP_IMAGE_TAG)" | grep -Eq '^(main-[0-9a-f]{12}|v[0-9]+\.[0-9]+\.[0-9]+)$$' || { echo "ОШИБКА: недопустимый формат DEMO_APP_IMAGE_TAG." >&2; exit 2; }
-
-application: application-input-check ## Первоначально развернуть Demo App по опубликованному image tag
-	cd "$(ANSIBLE_DIR)"
-	ansible-playbook playbooks/bootstrap-demo-app.yml -e "demo_app_image_tag=$(DEMO_APP_IMAGE_TAG)"
-
 verify-platform: ## Выполнить итоговые проверки Kubernetes и приложений
 	kubectl --kubeconfig "$(KUBECONFIG)" get nodes -o wide
 	kubectl --kubeconfig "$(KUBECONFIG)" get pods -A -o wide
@@ -273,6 +268,9 @@ status: ## Показать состояние Kubernetes без изменен�
 
 
 # Полное удаление проекта. Все этапы выполняются строго последовательно.
+
+destroy-confirm: ## Подтвердить запуск разрушительных операций
+	@[[ "$(CONFIRM_DESTROY)" == "destroy-devops-diploma" ]] || { echo "ОТКАЗ: укажи CONFIRM_DESTROY=destroy-devops-diploma." >&2; exit 2; }; echo "Подтверждение разрушительных операций принято."
 
 destroy-preflight: preflight-local ## Проверить готовность окружения к полному удалению
 	@test -s "$(KUBECONFIG)" || { echo "ОШИБКА: отсутствует kubeconfig $(KUBECONFIG)" >&2; exit 1; }
@@ -339,7 +337,7 @@ destroy-backup: destroy-preflight ## Сохранить Terraform State и ин�
 	echo "$(DESTROY_BACKUP_DIR)"
 	ls -lh "$(DESTROY_BACKUP_DIR)"
 
-destroy-kubernetes: destroy-backup ## Удалить Jenkins storage и остальные Kubernetes-компоненты
+destroy-kubernetes: destroy-confirm destroy-backup ## Удалить Jenkins storage и остальные Kubernetes-компоненты
 	cd "$(ANSIBLE_DIR)"
 	echo "========== УДАЛЕНИЕ JENKINS И CSI-ДИСКА =========="
 	ansible-playbook playbooks/destroy-jenkins-storage.yml
@@ -349,7 +347,7 @@ destroy-kubernetes: destroy-backup ## Удалить Jenkins storage и оста
 	echo
 	echo "Kubernetes cleanup завершён."
 
-destroy-main: destroy-kubernetes ## Подготовить и полностью удалить Terraform Main
+destroy-main: destroy-confirm destroy-kubernetes destroy-cloud-prerequisites ## Подготовить и полностью удалить Terraform Main
 	wif_enabled="$$(jq -r '.jenkins_wif_enabled' "$(DESTROY_MANIFEST)")"
 	[[ "$$wif_enabled" == true || "$$wif_enabled" == false ]] || { echo "ОШИБКА: некорректное состояние WIF в backup manifest." >&2; exit 1; }
 	if [[ "$$wif_enabled" == true && ! -s "$(JWKS_FILE)" ]]; then
@@ -374,8 +372,13 @@ destroy-main: destroy-kubernetes ## Подготовить и полностью
 	main_state_left="$$("$(MAIN_RUNNER)" state list)"
 	[[ -z "$$main_state_left" ]] || { echo "ОШИБКА: Main State содержит ресурсы после Destroy:" >&2; printf '%s\n' "$$main_state_left" >&2; exit 1; }
 	echo "Main State пуст."
+	echo "========== CLEANUP TEMPORARY IAM BINDING =========="
+	"$(DESTROY_CLOUD_CLEANUP)" finalize \
+	  "$$(jq -r '.folder_id' "$(DESTROY_MANIFEST)")" \
+	  "$$(jq -r '.terraform_service_account_id' "$(DESTROY_MANIFEST)")"
+	echo "Временная IAM-привязка WIF удалена."
 
-destroy-bootstrap: destroy-main ## Подготовить и полностью удалить Terraform Bootstrap
+destroy-bootstrap: destroy-confirm destroy-main ## Подготовить и полностью удалить Terraform Bootstrap
 	mkdir -p "$(BOOTSTRAP_DIR)/.generated"
 	chmod 700 "$(BOOTSTRAP_DIR)/.generated"
 	rm -f -- "$(BOOTSTRAP_DESTROY_PREP_PLAN)"
@@ -391,9 +394,11 @@ destroy-bootstrap: destroy-main ## Подготовить и полностью 
 	echo
 	echo "========== BOOTSTRAP DESTROY APPLY =========="
 	"$(BOOTSTRAP_RUNNER)" destroy-apply
-	bootstrap_state_left="$$("$(BOOTSTRAP_RUNNER)" state list)"
-	[[ -z "$$bootstrap_state_left" ]] || { echo "ОШИБКА: Bootstrap State содержит ресурсы после Destroy:" >&2; printf '%s\n' "$$bootstrap_state_left" >&2; exit 1; }
-	echo "Bootstrap State пуст."
+	# После удаления Bootstrap SA и S3 bucket удалённый backend недоступен.
+	test -s "$(DESTROY_BACKUP_DIR)/bootstrap.tfstate"
+	jq -e '.lineage != null and .serial != null and (.resources | (type == "array" and length > 0))' "$(DESTROY_BACKUP_DIR)/bootstrap.tfstate" >/dev/null
+	echo "Bootstrap Destroy успешно применён."
+	echo "Локальная резервная копия Bootstrap State сохранена."
 
 destroy-verify: destroy-bootstrap ## Проверить резервные копии и результат Terraform Destroy
 	test -s "$(DESTROY_BACKUP_DIR)/bootstrap.tfstate"
@@ -401,10 +406,11 @@ destroy-verify: destroy-bootstrap ## Проверить резервные ко�
 	test -s "$(DESTROY_MANIFEST)"
 	jq -e '.bootstrap.lineage != "" and .main.lineage != "" and .folder_id != "" and .state_bucket_name != "" and .terraform_service_account_id != ""' "$(DESTROY_MANIFEST)" >/dev/null
 	echo "Оба Terraform State успешно сохранены и проверены."
-	echo "Main и Bootstrap State пусты после удаления."
+	echo "Main Destroy проверен до удаления Bootstrap."
+	echo "Bootstrap Destroy успешно применён; State bucket удалён."
 	echo "Резервные копии оставлены без изменений: $(DESTROY_BACKUP_DIR)"
 
-destroy: destroy-verify ## Полностью удалить проект Kubernetes и Yandex Cloud
+destroy: destroy-confirm destroy-verify ## Полностью удалить проект Kubernetes и Yandex Cloud
 	@echo "Полное удаление проекта завершено."
 
 
@@ -420,3 +426,110 @@ deploy: deploy-platform verify-platform ## Развернуть инфрастр
 # Для существующего кластера с уже включённым WIF. Не использовать для пустого Main State.
 deploy-existing: ## Повторно выполнить Deploy для текущей инфраструктуры с WIF ON
 	$(MAKE) deploy WIF_ENABLED=true
+
+
+# Подготовка IAM и Container Registry перед Terraform Main Destroy.
+destroy-cloud-prerequisites: destroy-confirm ## Восстановить необходимые права и очистить Container Registry
+	"$(DESTROY_CLOUD_CLEANUP)" prepare "$(MAIN_RUNNER)" "$(BOOTSTRAP_RUNNER)"
+
+# Проверка резервной копии перед продолжением частичного Destroy.
+destroy-main-resume-check: ## Проверить резервную копию частичного Main Destroy
+	test -s "$(DESTROY_RESUME_MANIFEST)" || { echo "ОШИБКА: резервная копия не найдена. Сначала выполни destroy-main-resume-backup." >&2; exit 1; }
+	test -s "$(DESTROY_BACKUP_DIR)/main.tfstate"
+	test -s "$(DESTROY_BACKUP_DIR)/bootstrap.tfstate"
+	jq -e '.folder_id != "" and .terraform_service_account_id != "" and .main.lineage != "" and .bootstrap.lineage != ""' "$(DESTROY_RESUME_MANIFEST)" >/dev/null
+	echo "Резервная копия найдена и проверена."
+
+# Резервная копия текущего частичного State. Kubernetes API не требуется.
+destroy-main-resume-backup: ## Сохранить State после частичного Main Destroy
+	[[ ! -e "$(DESTROY_BACKUP_DIR)" ]] || { echo "ОШИБКА: каталог уже существует: $(DESTROY_BACKUP_DIR)" >&2; exit 1; }
+	install -d -m 700 "$(DESTROY_BACKUP_DIR)"
+	umask 077
+	echo "Сохраняю текущий Bootstrap State..."
+	"$(BOOTSTRAP_RUNNER)" state pull > "$(DESTROY_BACKUP_DIR)/bootstrap.tfstate"
+	echo "Сохраняю текущий Main State..."
+	"$(MAIN_RUNNER)" state pull > "$(DESTROY_BACKUP_DIR)/main.tfstate"
+	jq -e '.lineage != null and .serial != null and (.resources | type == "array")' "$(DESTROY_BACKUP_DIR)/bootstrap.tfstate" >/dev/null
+	jq -e '.lineage != null and .serial != null and (.resources | type == "array")' "$(DESTROY_BACKUP_DIR)/main.tfstate" >/dev/null
+	main_state_left="$$("$(MAIN_RUNNER)" state list)"
+	[[ -n "$$main_state_left" ]] || { echo "ОШИБКА: Main State уже пуст, резервная копия продолжения не требуется." >&2; exit 1; }
+	folder_id="$$("$(MAIN_RUNNER)" output -raw folder_id)"
+	tf_sa_id="$$("$(BOOTSTRAP_RUNNER)" output -raw terraform_service_account_id)"
+	jq -n \
+	  --arg generated_at "$$(date --iso-8601=seconds)" \
+	  --arg backup_dir "$(DESTROY_BACKUP_DIR)" \
+	  --arg folder_id "$$folder_id" \
+	  --arg tf_sa_id "$$tf_sa_id" \
+	  --arg main_lineage "$$(jq -r '.lineage' "$(DESTROY_BACKUP_DIR)/main.tfstate")" \
+	  --arg main_serial "$$(jq -r '.serial' "$(DESTROY_BACKUP_DIR)/main.tfstate")" \
+	  --arg bootstrap_lineage "$$(jq -r '.lineage' "$(DESTROY_BACKUP_DIR)/bootstrap.tfstate")" \
+	  --arg bootstrap_serial "$$(jq -r '.serial' "$(DESTROY_BACKUP_DIR)/bootstrap.tfstate")" \
+	  '{generated_at:$$generated_at,backup_dir:$$backup_dir,folder_id:$$folder_id,terraform_service_account_id:$$tf_sa_id,main:{lineage:$$main_lineage,serial:($$main_serial|tonumber)},bootstrap:{lineage:$$bootstrap_lineage,serial:($$bootstrap_serial|tonumber)}}' \
+	  > "$(DESTROY_RESUME_MANIFEST)"
+	chmod 600 "$(DESTROY_BACKUP_DIR)"/*
+	echo "Частичный State сохранён:"
+	echo "$(DESTROY_BACKUP_DIR)"
+
+# Не запускает Kubernetes cleanup и подготовительный Main Apply.
+destroy-main-resume-plan: destroy-confirm destroy-main-resume-check destroy-cloud-prerequisites ## Построить план продолжения Main Destroy
+	main_state_left="$$("$(MAIN_RUNNER)" state list)"
+	[[ -n "$$main_state_left" ]] || { echo "ОШИБКА: Main State уже пуст." >&2; exit 1; }
+	echo "========== MAIN RESUME DESTROY PLAN =========="
+	"$(MAIN_RUNNER)" destroy-plan
+
+destroy-main-resume-sa-plan: destroy-confirm destroy-main-resume-check ## Восстановить право удаления Jenkins SA и построить план
+	partial_state_file="$(DESTROY_BACKUP_DIR)/main-before-jenkins-sa-destroy.tfstate"
+	[[ ! -e "$$partial_state_file" ]] || { echo "ОШИБКА: снимок уже существует: $$partial_state_file" >&2; exit 1; }
+	"$(MAIN_RUNNER)" state pull > "$$partial_state_file"
+	jq -e '
+	  any(.resources[];
+	    .module == "module.jenkins_identity"
+	    and .type == "yandex_iam_service_account"
+	    and .name == "jenkins"
+	  )
+	' "$$partial_state_file" >/dev/null
+	chmod 600 "$$partial_state_file"
+	"$(DESTROY_CLOUD_CLEANUP)" resume-jenkins-sa "$(MAIN_RUNNER)" "$(BOOTSTRAP_RUNNER)"
+	echo
+	echo "========== ПЛАН УДАЛЕНИЯ ОСТАВШИХСЯ РЕСУРСОВ MAIN =========="
+	"$(MAIN_RUNNER)" destroy-plan
+
+destroy-main-resume-apply: destroy-confirm destroy-main-resume-check ## Применить сохранённый план продолжения Main Destroy
+	echo "========== MAIN RESUME DESTROY APPLY =========="
+	"$(MAIN_RUNNER)" destroy-apply
+	main_state_left="$$("$(MAIN_RUNNER)" state list)"
+	[[ -z "$$main_state_left" ]] || { echo "ОШИБКА: Main State содержит ресурсы после Destroy:" >&2; printf '%s\n' "$$main_state_left" >&2; exit 1; }
+	"$(DESTROY_CLOUD_CLEANUP)" finalize \
+	  "$$(jq -r '.folder_id' "$(DESTROY_RESUME_MANIFEST)")" \
+	  "$$(jq -r '.terraform_service_account_id' "$(DESTROY_RESUME_MANIFEST)")"
+	echo "Main State пуст, временные IAM-права удалены."
+
+# Bootstrap удаляется только после полного удаления Main.
+destroy-bootstrap-resume: destroy-confirm destroy-main-resume-check ## Удалить Bootstrap после завершения Main Destroy
+	main_state_left="$$("$(MAIN_RUNNER)" state list)"
+	[[ -z "$$main_state_left" ]] || { echo "ОШИБКА: Main State не пуст. Сначала заверши Main Destroy." >&2; printf '%s\n' "$$main_state_left" >&2; exit 1; }
+	mkdir -p "$(BOOTSTRAP_DIR)/.generated"
+	chmod 700 "$(BOOTSTRAP_DIR)/.generated"
+	rm -f -- "$(BOOTSTRAP_DESTROY_PREP_PLAN)"
+	echo "========== BOOTSTRAP PREPARATION PLAN =========="
+	"$(BOOTSTRAP_RUNNER)" plan -input=false -lock-timeout=5m -var="destroy_mode=true" -out="$(BOOTSTRAP_DESTROY_PREP_PLAN)"
+	echo
+	echo "========== BOOTSTRAP PREPARATION APPLY =========="
+	"$(BOOTSTRAP_RUNNER)" apply "$(BOOTSTRAP_DESTROY_PREP_PLAN)"
+	rm -f -- "$(BOOTSTRAP_DESTROY_PREP_PLAN)"
+	echo
+	echo "========== BOOTSTRAP DESTROY PLAN =========="
+	"$(BOOTSTRAP_RUNNER)" destroy-plan
+	echo
+	echo "========== BOOTSTRAP DESTROY APPLY =========="
+	"$(BOOTSTRAP_RUNNER)" destroy-apply
+	# После удаления Bootstrap SA и S3 bucket удалённый backend недоступен.
+	test -s "$(DESTROY_BACKUP_DIR)/bootstrap.tfstate"
+	jq -e '.lineage != null and .serial != null and (.resources | (type == "array" and length > 0))' "$(DESTROY_BACKUP_DIR)/bootstrap.tfstate" >/dev/null
+	echo "Bootstrap Destroy успешно применён."
+	echo "Локальная резервная копия Bootstrap State сохранена."
+
+destroy-verify-resume: destroy-main-resume-check ## Проверить локальные резервные копии после продолжения Destroy
+	echo "Резервная копия Main State сохранена: $(DESTROY_BACKUP_DIR)/main.tfstate"
+	echo "Резервная копия Bootstrap State сохранена: $(DESTROY_BACKUP_DIR)/bootstrap.tfstate"
+	echo "Резервная копия оставлена без изменений."

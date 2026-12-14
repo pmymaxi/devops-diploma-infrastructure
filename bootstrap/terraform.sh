@@ -105,6 +105,11 @@ validate_plan_file() {
 COMMAND="$1"
 shift
 
+if [[ "$COMMAND" == "destroy-apply" && "${CONFIRM_DESTROY:-}" != "destroy-devops-diploma" ]]; then
+  echo "ОТКАЗ: Bootstrap Destroy требует CONFIRM_DESTROY=destroy-devops-diploma." >&2
+  exit 2
+fi
+
 case "$COMMAND" in
   help|-h|--help)
     usage
