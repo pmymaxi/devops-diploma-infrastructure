@@ -54,7 +54,7 @@ export TF_MAIN_RUNNER := $(MAIN_RUNNER)
 .PHONY: help check-layout preflight preflight-local preflight-infra \
         bootstrap bootstrap-plan bootstrap-apply \
         infrastructure infrastructure-plan infrastructure-apply \
-        inventory prepare-nat kubespray kubeconfig jwks wif \
+        inventory prepare-rootless-buildkit prepare-nat kubespray kubeconfig jwks wif \
         namespaces csi traefik ipvs monitoring jenkins-wif jenkins platform \
         verify deploy-infrastructure deploy-kubernetes \
         deploy-platform deploy deploy-existing status \
@@ -81,6 +81,7 @@ help: ## Показать доступные команды
 	  'Kubernetes:' \
 	  '  make inventory                Сформировать Kubespray inventory из Terraform outputs' \
 	  '  make preflight-infra          Проверить доступность узлов и конфигурацию Kubespray' \
+	  '  make prepare-rootless-buildkit Подготовить Worker для Rootless BuildKit' \
 	  '  make prepare-nat              Настроить NAT egress и подготовить IPVS' \
 	  '  make kubespray                Установить Kubernetes' \
 	  '  make kubeconfig               Получить kubeconfig и поднять SSH-туннель' \
@@ -119,6 +120,7 @@ check-layout: ## Внутренняя проверка структуры про
 	@test -f "$(KUBESPRAY_DIR)/cluster.yml" || { echo "ОШИБКА: не найден Kubespray submodule; выполни git submodule update --init --recursive" >&2; exit 1; }
 	@test -f "$(ANSIBLE_DIR)/scripts/deploy-preflight.sh" || { echo "ОШИБКА: не найден deploy-preflight.sh" >&2; exit 1; }
 	@test -f "$(ANSIBLE_DIR)/scripts/generate-kubespray-inventory.sh" || { echo "ОШИБКА: не найден генератор inventory" >&2; exit 1; }
+	@test -f "$(ANSIBLE_DIR)/playbooks/prepare-rootless-buildkit.yml" || { echo "ОШИБКА: не найден prepare-rootless-buildkit.yml" >&2; exit 1; }
 	@echo "Структура инфраструктурного и Kubernetes-репозиториев проверена."
 
 preflight: preflight-local ## Короткое имя локального preflight
@@ -177,6 +179,10 @@ inventory: ## Сформировать Kubespray inventory из Main Terraform o
 
 preflight-infra: inventory ## Проверить готовность уже созданной инфраструктуры и узлов
 	"$(ANSIBLE_DIR)/scripts/deploy-preflight.sh"
+
+prepare-rootless-buildkit: preflight-infra ## Подготовить Worker для Rootless BuildKit
+	cd "$(ANSIBLE_DIR)"
+	ansible-playbook playbooks/prepare-rootless-buildkit.yml
 
 prepare-nat: preflight-infra ## Подготовить NAT egress и IPVS модули на NAT Gateway
 	cd "$(ANSIBLE_DIR)"
@@ -417,7 +423,7 @@ destroy: destroy-confirm destroy-verify ## Полностью удалить п�
 # Составные цели перечислены явно, порядок выполнения задаётся здесь.
 deploy-infrastructure: preflight-local bootstrap infrastructure inventory ## Развернуть базовую инфраструктуру Terraform
 
-deploy-kubernetes: deploy-infrastructure preflight-infra prepare-nat kubespray kubeconfig jwks wif ## Развернуть Kubernetes и активировать WIF
+deploy-kubernetes: deploy-infrastructure preflight-infra prepare-rootless-buildkit prepare-nat kubespray kubeconfig jwks wif ## Развернуть Kubernetes и активировать WIF
 
 deploy-platform: deploy-kubernetes platform ## Развернуть CSI, Traefik, Monitoring и Jenkins
 
