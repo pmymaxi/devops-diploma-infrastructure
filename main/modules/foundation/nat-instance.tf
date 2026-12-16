@@ -65,6 +65,5 @@ resource "yandex_compute_instance" "nat" {
 
   labels = merge(local.common_labels, {
     role = "nat-bastion"
-    pipeline-test = "20261216"
   })
 }
