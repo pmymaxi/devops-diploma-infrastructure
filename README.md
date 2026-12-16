@@ -22,7 +22,7 @@
 ## 1. Подготовка управляющей машины для Ansible и Kubespray
 
 - На первом этапе нам необходимо подготовить каталог, куда мы скачаем все три репозитория, например $HOME/devops-diploma-repos
-- Скачам репозитории в созданный каталог:
+- Выполним клонирование репозитории в созданный каталог:
 ```bash
 git clone https://github.com/pmymaxi/devops-diploma-infrastructure.git
 git clone https://github.com/pmymaxi/devops-diploma-kubernetes.git
