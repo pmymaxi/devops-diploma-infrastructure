@@ -2,7 +2,14 @@
  
 ## Дипломный проект "DevOps Diploma автоматизированное развёртывание инфраструктуры и Kubernetes"
 
-### Основное описание дипломного проекта размещено в каталоге documentation/GENERAL.md
+Дипломный проект предназначен для развёртывания собственной Kubernetes-инфраструктуры в Yandex Cloud и организации CI/CD для управления инфраструктурой и приложением. В проект входят Terraform конфигурации облачных ресурсов, Ansible и Kubespray для подготовки серверов и установки Kubernetes, а также Helm-релизы и Kubernetes манифесты для установки платформенных компонентов.
+Развёртывание разделено на три Git-репозитория: инфраструктура и оркестрация Deploy, конфигурация Kubernetes платформы и демонстрационное приложение. 
+
+- https://github.com/pmymaxi/devops-diploma-infrastructure
+- https://github.com/pmymaxi/devops-diploma-kubernetes
+- https://github.com/pmymaxi/devops-demo-app
+  
+Основное описание дипломного проекта размещено в каталоге documentation/GENERAL.md
 
 # Ручное развёртывание DevOps Diploma
 
