@@ -9,7 +9,7 @@
 - https://github.com/pmymaxi/devops-diploma-kubernetes
 - https://github.com/pmymaxi/devops-demo-app
   
-Основное описание дипломного проекта размещено в каталоге documentation/GENERAL.md
+Основное описание дипломного проекта размещено в каталоге [documentation/GENERAL.md](https://github.com/pmymaxi/devops-diploma-infrastructure/blob/main/documentation/GENERAL.md)
 
 # Ручное развёртывание DevOps Diploma
 
