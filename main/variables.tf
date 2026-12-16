@@ -54,6 +54,11 @@ variable "jenkins_identity_folder_id" {
   type        = string
   default     = ""
   nullable    = false
+
+  validation {
+    condition     = length(trimspace(var.jenkins_identity_folder_id)) > 0
+    error_message = "Необходимо передать jenkins_identity_folder_id из Bootstrap."
+  }
 }
 
 variable "jenkins_identity" {

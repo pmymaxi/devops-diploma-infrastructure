@@ -114,3 +114,23 @@ output "jenkins_wif_enabled" {
   description = "Показывает, включено ли создание Jenkins Workload Identity Federation."
   value       = module.foundation.jenkins_wif_enabled
 }
+
+output "kubernetes_api_tunnel_command" {
+  description = "Команды для SSH-туннеля к Kubernetes API через NAT Bastion."
+
+  value = <<-EOT
+eval "$(ssh-agent -s)"
+ssh-add "${trimsuffix(pathexpand(var.ssh_public_key_path), ".pub")}"
+ssh-add -l
+
+ssh -N \
+  -o ExitOnForwardFailure=yes \
+  -o ServerAliveInterval=30 \
+  -o ServerAliveCountMax=3 \
+  -o IdentitiesOnly=yes \
+  -i "${trimsuffix(pathexpand(var.ssh_public_key_path), ".pub")}" \
+  -L 127.0.0.1:16444:127.0.0.1:${var.cluster.k8s_api_port} \
+  -J ${module.foundation.nat_instance_ssh_user}@${module.foundation.nat_instance_public_ip} \
+  ${var.cluster.ssh_user}@${module.cluster.cluster_nodes["master"].private_ip}
+EOT
+}
