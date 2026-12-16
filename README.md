@@ -615,6 +615,8 @@ kubectl get ingress -n devops-demo
 
 Манифест Ingress применяется отдельно от `bootstrap-demo-app.yml`. Он создаёт правило Traefik, по которому входящие запросы направляются к сервису Demo App.
 
+<img width="1904" height="890" alt="demo-1" src="https://github.com/user-attachments/assets/6bf95334-06b1-4d80-9136-66f03494386a" />
+
 ---
 
 ## 9. Настройка Jenkins и GitHub
@@ -660,6 +662,14 @@ Multibranch Pipeline самостоятельно обнаруживает ве�
 | Active | Включено |
 
 Webhook сообщает Jenkins о push-событиях в GitHub. Используй внешний адрес и путь Jenkins, доступные с GitHub.
+
+
+
+
+
+<img width="1846" height="887" alt="G2" src="https://github.com/user-attachments/assets/dfd742cf-4a16-491c-a02c-b4097c8efd73" />
+
+
 
 ### 9.3. Запустить Pipeline по новому Git-тегу
 
