@@ -615,7 +615,7 @@ kubectl get ingress -n devops-demo
 
 Манифест Ingress применяется отдельно от `bootstrap-demo-app.yml`. Он создаёт правило Traefik, по которому входящие запросы направляются к сервису Demo App.
 
-<img width="1904" height="890" alt="demo-1" src="https://github.com/user-attachments/assets/6bf95334-06b1-4d80-9136-66f03494386a" />
+<img width="1904" height="890" alt="demo-1" src="https://github.com/user-attachments/assets/e4dd8e27-375d-46ca-b24e-d5dd8e178189" />
 
 ---
 
@@ -663,14 +663,6 @@ Multibranch Pipeline самостоятельно обнаруживает ве�
 
 Webhook сообщает Jenkins о push-событиях в GitHub. Используй внешний адрес и путь Jenkins, доступные с GitHub.
 
-
-
-
-
-<img width="1846" height="887" alt="G2" src="https://github.com/user-attachments/assets/dfd742cf-4a16-491c-a02c-b4097c8efd73" />
-
-
-
 ### 9.3. Запустить Pipeline по новому Git-тегу
 
 Сначала проверим существующие теги, чтобы не создать повторно уже опубликованный:
@@ -689,6 +681,15 @@ git push origin v1.0.9
 ```
 
 После push Jenkins должен получить событие Webhook, обнаружить новый тег и запустить соответствующую ветку Multibranch Pipeline.
+
+<img width="1909" height="813" alt="j1" src="https://github.com/user-attachments/assets/26864ce1-84b6-4d80-b895-fae8c902d234" />
+
+<img width="1914" height="1482" alt="j6" src="https://github.com/user-attachments/assets/de70d31b-809b-4cb3-bdd3-939827f3a3f0" />
+
+<img width="1891" height="1482" alt="j7" src="https://github.com/user-attachments/assets/f37b30c4-2300-45b3-b239-f5a4c9dc34f6" />
+
+<img width="1891" height="690" alt="j8" src="https://github.com/user-attachments/assets/c432d55d-eabf-49c3-815f-ab178cac3239" />
+
 
 ### 9.4. Создать Pipeline `devops-diploma-infrastructure`
 
@@ -720,6 +721,10 @@ Pipeline получает Jenkinsfile из ветки `main` репозитор�
 | Active | Включено |
 
 
+<img width="1749" height="898" alt="G1-infra" src="https://github.com/user-attachments/assets/6c7e8934-8db5-4694-9561-432b33f74dba" />
+
+<img width="1872" height="633" alt="G2-infra" src="https://github.com/user-attachments/assets/97ec49a7-a4d8-495b-8bd8-13256e0749e3" />
+
 ### 9.6. Проверить Infrastructure Pipeline
 
 Для первого запуска Pipeline `devops-diploma-infrastructure` можно выполнить `Build Now`. Проверить в консоле Pipeline, что Jenkins успешно получает репозиторий, загружает `Jenkinsfile`, использует нужные credentials и доходит до Terraform-этапов.
@@ -747,6 +752,17 @@ git push origin main
 После push, проверим в консоле выполнение Pipeline `devops-diploma-infrastructure`
 Проверим в Yandex Cloud
 
+
+<img width="1898" height="690" alt="j-inf-2" src="https://github.com/user-attachments/assets/c3294462-8436-4a90-9f69-5b2508536384" />
+
+
+<img width="1885" height="909" alt="j-inf-4" src="https://github.com/user-attachments/assets/e83f81eb-a1cf-415a-ad3f-8c64ee1065b8" />
+
+<img width="1765" height="639" alt="y1" src="https://github.com/user-attachments/assets/7b9ee557-a4b8-4db2-9b1e-ee42cf0e843e" />
+
+<img width="1772" height="609" alt="y2" src="https://github.com/user-attachments/assets/efa1b3d1-ca6c-47ed-a9b2-2944f8cca393" />
+
+
 ---
 
 ## 10. Проверка результата развёртывания
@@ -763,5 +779,9 @@ kubectl get pods -n devops-demo -o wide
 ```
 
 На этом этапе должны быть доступны Kubernetes-узлы, системные компоненты, CSI/StorageClass, Traefik, Monitoring, Jenkins и Demo App.
+
+## Grafana web dashboard
+
+<img width="1826" height="4798" alt="grafana" src="https://github.com/user-attachments/assets/0a2832ea-2d55-49cc-9c88-2c703dfb82ec" />
 
 ---
