@@ -2,7 +2,7 @@
  
 ## Дипломный проект "DevOps Diploma автоматизированное развёртывание инфраструктуры и Kubernetes"
 
-Дипломный проект предназначен для развёртывания собственной Kubernetes-инфраструктуры в Yandex Cloud и организации CI/CD для управления инфраструктурой и приложением. В проект входят Terraform конфигурации облачных ресурсов, Ansible и Kubespray для подготовки серверов и установки Kubernetes, а также Helm-релизы и Kubernetes манифесты для установки платформенных компонентов.
+Дипломный проект предназначен для развёртывания собственной Kubernetes инфраструктуры в Yandex Cloud и организации CI/CD для управления инфраструктурой и приложением. В проект входят Terraform конфигурации облачных ресурсов, Ansible и Kubespray для подготовки серверов и установки Kubernetes, а также Helm-релизы и Kubernetes манифесты для установки платформенных компонентов.
 Развёртывание разделено на три Git-репозитория: инфраструктура и оркестрация Deploy, конфигурация Kubernetes платформы и демонстрационное приложение. 
 
 - https://github.com/pmymaxi/devops-diploma-infrastructure
@@ -65,7 +65,7 @@ python -m pip install --upgrade pip
 python -m pip install -r kubespray/requirements.txt
 ```
 
-Устанавливаются версии Ansible и Python-библиотек, с которыми работает используемая версия Kubespray. Не рекомендуется устанавливать Kubespray-зависимости в системный Python.
+Устанавливаются версии Ansible и Python-библиотек, с которыми работает используемая версия Kubespray. Не рекомендуется устанавливать Kubespray зависимости в системный Python.
 
 ### 1.4. Установить зависимости Ansible-плейбуков проекта
 
@@ -117,7 +117,7 @@ yc iam whoami
 export YC_TOKEN="$(yc iam create-token)"
 ```
 
-Переменная `YC_TOKEN` передаёт Terraform Provider временный IAM-токен текущей учётной записи. Токен не записывается в Terraform-файлы и действует ограниченное время.
+Переменная `YC_TOKEN` передаёт Terraform Provider временный IAM-токен текущей учётной записи. Токен не записывается в Terraform файлы и действует ограниченное время.
 
 ### 2.3. Инициализировать и развернуть Bootstrap
  Выполняем  в директории devops-diploma-infrastructure/bootstrap
@@ -174,7 +174,7 @@ printf '\n'
 export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
 ```
 
-Переменные нужны именно S3 backend Terraform. Secret Key вводится без отображения на экране. Значения хранятся только в окружении текущего терминала и не попадают в историю команд. Рекоменлую не закрывать этот терминал до окончания Terraform Main, либо повторить ввод ключей в новом терминале.
+Переменные нужны именно S3 backend Terraform. Secret Key вводится без отображения на экране. Значения хранятся только в окружении текущего терминала и не попадают в историю команд. Рекомендую не закрывать этот терминал до окончания Terraform Main, либо повторить ввод ключей в новом терминале.
 
 ### 2.7. Получить IAM-токен от имени Terraform Service Account
 
@@ -204,13 +204,13 @@ export YC_TOKEN="$(yc iam create-token --impersonate-service-account-id "$TF_SA_
 
 Команда `terraform -chdir` запускает Terraform в указанном каталоге Bootstrap. Outputs передаются Main через `TF_VAR_*`, поэтому идентификаторы не приходится прописывать непосредственно в `.tf` файлах. IAM-токен выпускается от имени того же Service Account.
 
-### 3.2. Создать SSH-ключ для Kubernetes-узлов
+### 3.2. Создать SSH-ключ для Kubernetes узлов
 
 ```bash
 ssh-keygen -t ed25519 -f "$HOME/.ssh/id_ed25519_k8s_nodes" -C "k8s-nodes"
 ```
 
-Для ключа рекомендуется задать passphrase. Публичная часть ключа будет добавлена в создаваемые виртуальные машины, а приватная останется на управляющей машине. После создания проверь путь к публичному ключу в `main/personal.auto.tfvars`: должна использоваться соответствующая пара `id_ed25519_k8s_nodes` и `id_ed25519_k8s_nodes.pub`.
+Для ключа рекомендуется задать passphrase. Публичная часть ключа будет добавлена в создаваемые виртуальные машины, а приватная останется на управляющей машине. После создания необходимо проверить путь к публичному ключу в `main/personal.auto.tfvars`: должна использоваться соответствующая пара `id_ed25519_k8s_nodes` и `id_ed25519_k8s_nodes.pub`.
 
 ### 3.3. Выполнения развертывания инфраструктуры в каталоге Main
 
@@ -236,7 +236,7 @@ skip_s3_checksum             = true
 use_lockfile                = true
 ```
 
-`bucket` и `key` определяют место хранения Main State в Object Storage. Параметр `use_lockfile = true` включает блокировку удалённого состояния на время Terraform-операций. Это важно, чтобы локальный запуск и Jenkins не могли одновременно менять один и тот же State.
+`bucket` и `key` определяют место хранения Main State в Object Storage. Параметр `use_lockfile = true` включает блокировку удалённого состояния на время Terraform операций. Это важно, чтобы локальный запуск и Jenkins не могли одновременно менять один и тот же State.
 
 ### 3.4. Инициализировать Terraform Main
 
@@ -306,7 +306,7 @@ ansible-inventory -i inventory/yandex/inventory.ini --graph
 - `calico_rr`
 - `nat`
 
-Если отсутствует одна из ожидаемых групп или узлов, не нужно переходить к установке Kubernetes: сначала проверить output Terraform и сформированный файл `inventory.ini`.
+Если отсутствует одна из ожидаемых групп или узлов, не нужно переходить к установке Kubernetes, сначала проверить output Terraform и сформированный файл `inventory.ini`.
 
 ---
 
@@ -318,13 +318,13 @@ ansible-inventory -i inventory/yandex/inventory.ini --graph
 terraform -chdir="$HOME/devops-diploma-repos/devops-diploma-infrastructure/main" output -raw kubernetes_api_tunnel_command
 ```
 
-Команда берётся из output Terraform Main. Она содержит актуальные адреса NAT и master-узла, поэтому её не нужно собирать вручную.
+Команда берётся из output Terraform Main. Она содержит актуальные адреса NAT и master узла, поэтому её не нужно собирать вручную.
 
-Нужно открыть отдельное окно терминала, вставь туда полученную команду и оставь его открытым на время работы с Kubernetes API. SSH-туннель перенаправляет локальный порт `16444` на порт `6443` Kubernetes API Server через NAT/Bastion. Порт API Server при этом не требуется открывать напрямую в интернет.
+Нужно открыть отдельное окно терминала, вставить туда полученную команду и оставить его открытым на время работы с Kubernetes API. SSH туннель перенаправляет локальный порт `16444` на порт `6443` Kubernetes API Server через NAT/Bastion. Порт API Server при этом не требуется открывать напрямую в интернет.
 
 ### 4.2. Подготовить SSH Agent
 
-В основном терминале, в котором будут выполняться Ansible-команды:
+В основном терминале, в котором будут выполняться Ansible команды:
 
 ```bash
 eval "$(ssh-agent -s)"
@@ -347,7 +347,7 @@ ansible -i inventory/yandex/inventory.ini \
 
 Проверяются master и worker-узлы, входящие в группы `kube_control_plane` и `kube_node`. Параметры ProxyJump/SSH, сформированные в inventory, Ansible берёт из него, поэтому здесь не требуется повторно прописывать публичный IP NAT в `ProxyCommand`.
 
-Если подключение не проходит, проверить состояние SSH-туннеля/доступность NAT, SSH Agent, путь к приватному ключу и параметры подключения в inventory.
+Если подключение не проходит, проверить состояние SSH туннеля/доступность NAT, SSH Agent, путь к приватному ключу и параметры подключения в inventory.
 
 ### 4.4. Подготовить Worker для Rootless BuildKit
 
@@ -356,7 +356,7 @@ cd "$HOME/devops-diploma-repos/ansible"
 ansible-playbook playbooks/prepare-rootless-buildkit.yml
 ```
 
-Playbook настраивает параметры операционной системы Kubernetes Worker, необходимые для запуска Rootless BuildKit. Это требуется для Demo App Pipeline: Jenkins сможет собирать контейнерные образы без privileged-контейнеров и Docker-in-Docker.
+Playbook настраивает параметры операционной системы Kubernetes Worker, необходимые для запуска Rootless BuildKit. Это требуется для Demo App Pipeline: Jenkins сможет собирать контейнерные образы без privileged контейнеров и Docker-in-Docker.
 
 Эту подготовку следует выполнить до запуска Pipeline сборки приложения. Playbook рассчитан на узлы, уже созданные Terraform и доступные по SSH.
 
@@ -395,7 +395,7 @@ kubectl get nodes -o wide
 kubectl cluster-info
 ```
 
-`KUBECONFIG` указывает `kubectl`, какой файл использовать для подключения к кластеру. В выводе `kubectl get nodes` должны присутствовать control-plane и worker-узлы. Перед настройкой WIF нужно проврить, что API Server доступен и узлы перешли в состояние `Ready`.
+`KUBECONFIG` указывает `kubectl`, какой файл использовать для подключения к кластеру. В выводе `kubectl get nodes` должны присутствовать control-plane и worker узлы. Перед настройкой WIF нужно проверить, что API Server доступен и узлы перешли в состояние `Ready`.
 
 ### 5.4. Получить Kubernetes JWKS
 
@@ -440,7 +440,7 @@ terraform -chdir="$HOME/devops-diploma-repos/devops-diploma-infrastructure/main"
 terraform -chdir="$HOME/devops-diploma-repos/devops-diploma-infrastructure/main" output jenkins_wif_federation_id
 ```
 
-`jenkins_wif_enabled` должен иметь значение `true`, а `jenkins_wif_federation_id` — содержать ID созданной федерации. Это подтверждает, что облачная часть WIF создана. Настройка Kubernetes Service Account выполняется отдельным Ansible playbook на следующих этапах.
+`jenkins_wif_enabled` должен иметь значение `true`, а `jenkins_wif_federation_id` содержать ID созданной федерации. Это подтверждает, что облачная часть WIF создана. Настройка Kubernetes Service Account выполняется отдельным Ansible playbook на следующих этапах.
 
 ---
 
@@ -490,7 +490,7 @@ kubectl get storageclass
 ansible-playbook playbooks/install-traefik.yml
 ```
 
-Traefik будет принимать HTTP/HTTPS-запросы и направлять их к сервисам внутри Kubernetes. Через Ingress будут публиковаться Jenkins, Grafana и Demo App. Playbook выполняется с параметрами подключения из inventory и SSH-ключом, заданным в `ANSIBLE_PRIVATE_KEY_FILE`.
+Traefik будет принимать HTTP/HTTPS-запросы и направлять их к сервисам внутри Kubernetes. Через Ingress будут публиковаться Jenkins, Grafana и Demo App. Playbook выполняется с параметрами подключения из inventory и SSH ключом, заданным в `ANSIBLE_PRIVATE_KEY_FILE`.
 
 Проверить установку:
 
@@ -522,7 +522,7 @@ ansible-playbook playbooks/prepare-ipvs.yml
 ansible-playbook playbooks/configure-ipvs-lb.yml
 ```
 
-Playbook формирует конфигурацию Keepalived и IPVS для распределения входящего трафика на Traefik NodePort `30080` двух Worker-узлов. Keepalived отвечает за состояние виртуального адреса и переключение при отказе, а IPVS распределяет соединения между узлами.
+Playbook формирует конфигурацию Keepalived и IPVS для распределения входящего трафика на Traefik NodePort `30080` двух Worker узлов. Keepalived отвечает за состояние виртуального адреса и переключение при отказе, а IPVS распределяет соединения между узлами.
 
 ### 7.8. Активировать Keepalived
 
@@ -565,7 +565,7 @@ Prometheus и Alertmanager входят в состав kube-prometheus-stack. �
 ansible-playbook playbooks/configure-jenkins-wif.yml
 ```
 
-Playbook настраивает Kubernetes WIF: необходимые Service Account и связанные с ними объекты. Этот этап выполняется после создания федерации в Yandex Cloud, чтобы настройки Kubernetes ссылались на уже существующую облачную конфигурацию.
+Playbook настраивает Kubernetes WIF необходимые Service Account и связанные с ними объекты. Этот этап выполняется после создания федерации в Yandex Cloud, чтобы настройки Kubernetes ссылались на уже существующую облачную конфигурацию.
 
 ### 7.11. Установить Jenkins Controller
 
@@ -610,7 +610,7 @@ export DEMO_APP_IMAGE_TAG="v1.0.8"
 ansible-playbook playbooks/bootstrap-demo-app.yml
 ```
 
-Playbook создаёт базовые Kubernetes-ресурсы Demo App и использует тег образа, заданный в `DEMO_APP_IMAGE_TAG`. Указанный тег должен уже существовать в Yandex Container Registry.
+Playbook создаёт базовые Kubernetes ресурсы Demo App и использует тег образа, заданный в `DEMO_APP_IMAGE_TAG`. Указанный тег должен уже существовать в Yandex Container Registry.
 
 ### 8.2. Применить Ingress для Demo App
 
@@ -655,11 +655,11 @@ http://<INGRESS_IP>/jenkins
 | Script Path | `Jenkinsfile` |
 | Scan Multibranch Pipeline Triggers | `Periodically if not otherwise run` — `5 minutes` |
 
-Multibranch Pipeline самостоятельно обнаруживает ветки и Git-теги репозитория и создаёт для них отдельные ветки сборки. Jenkins читает `Jenkinsfile` из соответствующей ветки или тега. Периодическое сканирование остаётся резервным механизмом обнаружения изменений, даже если GitHub Webhook временно недоступен.
+Multibranch Pipeline самостоятельно обнаруживает ветки и Git теги репозитория и создаёт для них отдельные ветки сборки. Jenkins читает `Jenkinsfile` из соответствующей ветки или тега. Периодическое сканирование остаётся резервным механизмом обнаружения изменений, даже если GitHub Webhook временно недоступен.
 
 ### 9.2. Создать GitHub Webhook для Demo App
 
-В репозитории `devops-demo-app` открой `Settings → Webhooks → Add webhook` и укажи:
+В репозитории `devops-demo-app` открыть `Settings` и добавить webhook с параметрами:
 
 | Параметр | Значение |
 |---|---|
@@ -670,7 +670,10 @@ Multibranch Pipeline самостоятельно обнаруживает ве�
 
 Webhook сообщает Jenkins о push-событиях в GitHub. Используй внешний адрес и путь Jenkins, доступные с GitHub.
 
-### 9.3. Запустить Pipeline по новому Git-тегу
+<img width="1686" height="925" alt="G1" src="https://github.com/user-attachments/assets/9ecc8466-4443-44af-8f35-f11b95ec79d0" />
+<img width="1846" height="887" alt="G2" src="https://github.com/user-attachments/assets/bb0dbce0-67aa-452d-adce-272a36d85797" />
+
+### 9.3. Запустить Pipeline по новому Git тегу
 
 Сначала проверим существующие теги, чтобы не создать повторно уже опубликованный:
 
@@ -700,7 +703,7 @@ git push origin v1.0.9
 
 ### 9.4. Создать Pipeline `devops-diploma-infrastructure`
 
-В Jenkins создай отдельную Item:
+В Jenkins создать отдельную Item:
 
 | Параметр | Значение |
 |---|---|
@@ -718,7 +721,7 @@ Pipeline получает Jenkinsfile из ветки `main` репозитор�
 
 ### 9.5. Создать GitHub Webhook для Infrastructure
 
-В репозитории `devops-diploma-infrastructure` открой `Settings → Webhooks → Add webhook` и укажи те же параметры:
+В репозитории `devops-diploma-infrastructure` открыть `Settings` и добавить webhook с параметрами::
 
 | Параметр | Значение |
 |---|---|
@@ -759,9 +762,7 @@ git push origin main
 После push, проверим в консоле выполнение Pipeline `devops-diploma-infrastructure`
 Проверим в Yandex Cloud
 
-
 <img width="1898" height="690" alt="j-inf-2" src="https://github.com/user-attachments/assets/c3294462-8436-4a90-9f69-5b2508536384" />
-
 
 <img width="1885" height="909" alt="j-inf-4" src="https://github.com/user-attachments/assets/e83f81eb-a1cf-415a-ad3f-8c64ee1065b8" />
 
